@@ -64,3 +64,7 @@ Had fun browsing the app? [Buy me a coffee by becoming a sponsor](https://github
 You may also be interested in my other projects [Labyrinth-Maker](https://github.com/evoluteur/labyrinth-maker) ([demo](https://evoluteur.github.io/labyrinth-maker/)), [Mandala-Maker](https://github.com/evoluteur/mandala-maker) ([demo](https://evoluteur.github.io/mandala-maker/)), [Harmonograph-Maker](https://github.com/evoluteur/harmonograph-maker) ([demo](https://evoluteur.github.io/harmonograph-maker/)) and [Sacred-Geometry](https://github.com/evoluteur/sacred-geometry) ([demo](https://evoluteur.github.io/sacred-geometry/)). See them all on [Generative Art](https://evoluteur.github.io/generative-art.html).
 
 Copyright (c) 2026 [Olivier Giulieri](https://evoluteur.github.io/).
+
+## Tile themes
+
+The **Christmas** look draws square and heart mazes from image tiles instead of lines (`js/tiles.js`): five path tiles (`end`, `straight`, `corner`, `tee`, `cross`) that are rotated to fit each cell, plus upright sprites for the start, the goal, the walls and some dead ends. The images are in `img/tiles/christmas/`; redraw them, or copy the folder and add an entry to `TILESETS` in `js/tiles.js` and a look in `js/maze.js`, to make another theme. The other shapes keep the line drawing, in the theme's colors.

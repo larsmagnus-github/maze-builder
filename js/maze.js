@@ -49,6 +49,8 @@ const LOOKS = [
   { id: "hedge", label: "Hedge", bg: "#1f3a1c", floor: "#e0d3ae", wall: "#3f7a34", walk: "#b3261e", heat: "#e0892d" },
   { id: "stone", label: "Stone", bg: "#1c2230", floor: "#2c3446", wall: "#c9c2b1", walk: "#ffb13b", heat: "#ffb13b" },
   { id: "night", label: "Night", bg: "#0e1020", floor: "#141833", wall: "#6f8dff", walk: "#ffd76a", heat: "#ff5fa2" },
+  // drawn with image tiles (see tiles.js) on the square and heart mazes; the colors are for the other shapes
+  { id: "christmas", label: "Christmas", tiles: "christmas", bg: "#2f6149", floor: "#ffffff", wall: "#1d4a36", walk: "#c81e2c", heat: "#1f8a55" },
 ];
 
 const newSeed = () => Math.floor(Math.random() * 1e6);
@@ -132,6 +134,7 @@ const maskGrid = (kind, n, inside, label) => {
   const rect = (i) => `M${rc[i][1] * W} ${rc[i][0] * W}h${W}v${W}h${-W}Z`;
   return {
     kind, N, nb, start, goal, label,
+    rc, cols, rows, idAt, // rows and columns, for the tile renderer
     view: [-W, -W, cols * W + 2 * W, rows * W + 2 * W],
     center,
     enter: [center(start)[0], rc[start][0] * W - W * 0.9],
@@ -712,9 +715,15 @@ const mazeSVG = (M, forExport) => {
   const ww = Math.max(0.8, (S.wall / 100) * W);
   const lane = W - ww;
   let o = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${vx} ${vy} ${vw} ${vh}"${forExport ? "" : ' class="plain"'} role="img" aria-label="${(SHAPES.find((x) => x.id === G.kind) || SHAPES[0]).label}-shaped maze, ${G.label}">`;
-  o += `<rect class="bg" x="${vx}" y="${vy}" width="${vw}" height="${vh}" fill="${c.bg}"/>`;
-  o += `<path class="floor" d="${G.floorD()}" fill="${c.floor}"/>`;
-  if (S.heat) {
+  // image tiles replace the floor and the walls, on the grids made of squares
+  const tiled = c.tiles && G.rc && tilesReady(c.tiles) ? tileLayers(M, c.tiles) : null;
+  if (tiled) {
+    o += tiled.defs + `<rect x="${vx}" y="${vy}" width="${vw}" height="${vh}" fill="${TILESETS[c.tiles].ground}"/>` + tiled.tiles;
+  } else {
+    o += `<rect class="bg" x="${vx}" y="${vy}" width="${vw}" height="${vh}" fill="${c.bg}"/>`;
+    o += `<path class="floor" d="${G.floorD()}" fill="${c.floor}"/>`;
+  }
+  if (S.heat && !tiled) {
     // opaque colors, mixed from the floor to the heat color, so the thin
     // stroke that hides the seams between cells doesn't show as a grid
     const rgb = (h) => [1, 3, 5].map((k) => parseInt(h.slice(k, k + 2), 16));
@@ -733,7 +742,8 @@ const mazeSVG = (M, forExport) => {
   } else if (solShown) {
     o += `<path d="${solD}" fill="none" stroke="${c.walk}" stroke-width="${f2(lane * 0.3)}" stroke-linecap="round" stroke-linejoin="round" stroke-opacity="0.85"/>`;
   }
-  o += `<path class="walls" d="${G.walls((a, b) => M.links[a].has(b))}" fill="none" stroke="${c.wall}" stroke-width="${f2(ww)}" stroke-linecap="${G.seams ? "round" : "square"}" stroke-linejoin="round"/>`;
+  if (tiled) o += tiled.sprites;
+  else o += `<path class="walls" d="${G.walls((a, b) => M.links[a].has(b))}" fill="none" stroke="${c.wall}" stroke-width="${f2(ww)}" stroke-linecap="${G.seams ? "round" : "square"}" stroke-linejoin="round"/>`;
   if (!forExport) {
     o += `<path id="trail" d="" fill="none" stroke="${c.heat}" stroke-width="${f2(lane * 0.22)}" stroke-linecap="round" stroke-linejoin="round" stroke-opacity="0.75"/>`;
     o += `<circle id="player" r="${f2(lane * 0.3)}" fill="${c.walk}" stroke="${c.floor}" stroke-width="${f2(lane * 0.06)}"/>`;
@@ -802,6 +812,8 @@ const regenerate = () => {
 
 const draw = () => {
   stopSolve();
+  const tiles = lookOf().tiles;
+  if (tiles && !tilesReady(tiles)) loadTiles(tiles, draw); // draws again once the images are in
   $("maze").innerHTML = mazeSVG(M, false);
   if (solShown) {
     const s = $("solution");
