@@ -56,6 +56,7 @@ const DEFAULTS = {
   look: "christmas",
   hero: "nisse", // the character that walks the maze
   goal: "sled", // the thing to find
+  decor: null, // the things left in dead ends (null: all of them)
   wall: 14, // wall thickness, in percent of the cell size
   heat: false, // color the cells by their distance from the entrance
   speed: 5,
@@ -714,7 +715,7 @@ const mazeSVG = (M, forExport) => {
   const lane = W - ww;
   let o = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${vx} ${vy} ${vw} ${vh}"${forExport ? "" : ' class="plain"'} role="img" aria-label="${(SHAPES.find((x) => x.id === G.kind) || SHAPES[0]).label}-shaped maze, ${G.label}">`;
   // image tiles replace the floor and the walls, on the grids made of squares
-  const tiled = c.tiles && G.rc && tilesReady(c.tiles) ? tileLayers(M, c.tiles, S.hero, S.goal) : null;
+  const tiled = c.tiles && G.rc && tilesReady(c.tiles) ? tileLayers(M, c.tiles, S.hero, S.goal, DECOR.map((d) => d.id).filter((d) => !S.decor || S.decor.includes(d))) : null;
   if (tiled) {
     o += tiled.defs + `<rect x="${vx}" y="${vy}" width="${vw}" height="${vh}" fill="${TILESETS[c.tiles].ground}"/>` + tiled.tiles;
   } else {
@@ -752,7 +753,7 @@ const mazeSVG = (M, forExport) => {
 // ---------------------------------------------------------------- state and UI
 
 let M = null;
-let HEROES = [], GOALS = []; // the choices of character and of thing to find, from the tileset
+let HEROES = [], GOALS = [], DECOR = []; // the choices of character and of thing to find, from the tileset
 let solShown = false; // the solution is fully drawn
 let pos = 0, trail = [], moves = 0, won = false;
 
@@ -765,7 +766,7 @@ const setPressed = (id, items, cur) => {
 };
 
 const syncHash = () => {
-  const q = new URLSearchParams({ shape: S.shape, algo: S.algo, size: S.size, loops: S.loops, seed: S.seed, length: S.length, hero: S.hero, goal: S.goal });
+  const q = new URLSearchParams({ shape: S.shape, algo: S.algo, size: S.size, loops: S.loops, seed: S.seed, length: S.length, hero: S.hero, goal: S.goal, decor: (S.decor || []).join(".") });
   try { history.replaceState(null, "", "#" + q); } catch (e) {}
 };
 const readHash = () => {
@@ -773,6 +774,7 @@ const readHash = () => {
   if (SHAPES.some((s) => s.id === q.get("shape"))) S.shape = q.get("shape");
   if (GEN[q.get("algo")]) S.algo = q.get("algo");
   if (LENGTHS.some((l) => l.id === q.get("length"))) S.length = q.get("length");
+  if (q.has("decor")) S.decor = q.get("decor").split(".").filter((d) => /^[a-z]+$/.test(d));
   for (const k of ["hero", "goal"]) if (/^[a-z]+$/.test(q.get(k) || "")) S[k] = q.get(k); // checked against the tileset in initMaze
   for (const [k, lo, hi] of [["size", 6, 60], ["loops", 0, 100], ["seed", 0, 1e9]]) {
     const v = parseInt(q.get(k), 10);
@@ -825,6 +827,11 @@ const draw = () => {
   setPressed("algo-chips", ALGOS, S.algo);
   setPressed("hero-chips", HEROES, S.hero);
   setPressed("goal-chips", GOALS, S.goal);
+  document.querySelectorAll("#decor-chips button").forEach((b, i) => {
+    const on = S.decor.includes(DECOR[i].id);
+    b.className = on ? "selected" : "";
+    b.setAttribute("aria-pressed", on);
+  });
   $("algo-note").textContent = (ALGOS.find((a) => a.id === S.algo) || ALGOS[0]).note;
   $("size-val").textContent = M.G.label;
   $("loops-val").textContent = S.loops + "%";
@@ -1044,6 +1051,16 @@ const initMaze = () => {
   if (!GOALS.some((g) => g.id === S.goal)) S.goal = DEFAULTS.goal;
   chips("hero-chips", HEROES, (h) => { S.hero = h.id; save(); draw(); syncHash(); });
   chips("goal-chips", GOALS, (g) => { S.goal = g.id; save(); draw(); syncHash(); });
+  // the things along the way: each button switches one of them on or off
+  DECOR = TILESETS[lookOf().tiles].deadEnds.map((it) => ({ ...it, icon: `<img src="${tileFile(lookOf().tiles, it.id)}" alt="" /><span>${it.label}</span>` }));
+  const all = DECOR.map((d) => d.id);
+  S.decor = Array.isArray(S.decor) ? all.filter((d) => S.decor.includes(d)) : all;
+  chips("decor-chips", DECOR, (d) => {
+    S.decor = all.filter((x) => (x === d.id) !== S.decor.includes(x));
+    save(); draw(); syncHash();
+  });
+  $("decor-all").onclick = () => { S.decor = [...all]; save(); draw(); syncHash(); };
+  $("decor-none").onclick = () => { S.decor = []; save(); draw(); syncHash(); };
   // a slider sends many input events while it is dragged: rebuild at most
   // once per frame, with its latest value
   const slider = (id, k, redo) => {

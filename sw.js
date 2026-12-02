@@ -1,4 +1,4 @@
-const CACHE = "maze-maker-v19";
+const CACHE = "maze-maker-v20";
 const ASSETS = [
   "./",
   "index.html",
@@ -38,6 +38,13 @@ const ASSETS = [
   "img/tiles/christmas/gift.svg",
   "img/tiles/christmas/snowman.svg",
   "img/tiles/christmas/candy.svg",
+  "img/tiles/christmas/gingerbread.svg",
+  "img/tiles/christmas/bell.svg",
+  "img/tiles/christmas/star.svg",
+  "img/tiles/christmas/lantern.svg",
+  "img/tiles/christmas/stocking.svg",
+  "img/tiles/christmas/wreath.svg",
+  "img/tiles/christmas/bauble.svg",
   "img/tiles/christmas/goal-sled.svg",
   "img/tiles/christmas/goal-boots.svg",
   "img/tiles/christmas/goal-hat.svg",

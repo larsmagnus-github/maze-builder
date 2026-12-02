@@ -29,7 +29,19 @@ const TILESETS = {
     ground: "#2f6149", // shows around the maze; matches the ground of the tiles
     walls: ["tree1", "tree1", "tree2", "mound"], // repeated names are picked more often
     wallSize: 0.62, // sprite size, in cells
-    deadEnds: ["gift", "snowman", "candy"],
+    // left in some dead ends; the page lets you choose which ones are used
+    deadEnds: [
+      { id: "gift", label: "Gift" },
+      { id: "snowman", label: "Snowman" },
+      { id: "candy", label: "Candy cane" },
+      { id: "gingerbread", label: "Gingerbread" },
+      { id: "bell", label: "Bell" },
+      { id: "star", label: "Star" },
+      { id: "lantern", label: "Lantern" },
+      { id: "stocking", label: "Stocking" },
+      { id: "wreath", label: "Wreath" },
+      { id: "bauble", label: "Bauble" },
+    ],
     deadEndRate: 0.5, // share of the dead ends that get a sprite
     deadEndSize: 0.5,
     heroes: [
@@ -69,7 +81,7 @@ const TILE_OF = (() => {
 // SVG or PNG can't load files next to it. SVG tiles are embedded as SVG, which
 // stays sharp and leaves no seams between tiles; other images as data URIs.
 const tileCache = {};
-const tileNames = (set) => [...new Set([...Object.keys(PATH_TILES), ...set.heroes.map((h) => "hero-" + h.id), ...set.goals.map((g) => "goal-" + g.id), ...set.walls, ...set.deadEnds])];
+const tileNames = (set) => [...new Set([...Object.keys(PATH_TILES), ...set.heroes.map((h) => "hero-" + h.id), ...set.goals.map((g) => "goal-" + g.id), ...set.walls, ...set.deadEnds.map((d) => d.id)])];
 const tileFile = (id, name) => TILESETS[id].dir + name + TILESETS[id].ext;
 
 // The start and the goal are marked the way a child would draw them, so
@@ -123,8 +135,9 @@ const loadTiles = (id, done) => {
 const tilesReady = (id) => !!(tileCache[id] && tileCache[id].ready);
 
 // The ground, the path tiles and the sprites of a maze, as SVG. `hero` and
-// `goal` are the ids of the character and of the thing to find.
-const tileLayers = (M, id, hero, goal) => {
+// `goal` are the ids of the character and of the thing to find, `decor` the
+// ids of the sprites that may be left in dead ends.
+const tileLayers = (M, id, hero, goal, decor) => {
   const set = TILESETS[id], { uri, inline } = tileCache[id], { G } = M;
   const rnd = rngOf(M.seed + 7919); // the same maze always gets the same decorations
   const used = new Set();
@@ -151,9 +164,12 @@ const tileLayers = (M, id, hero, goal) => {
   let extras = "";
   const ds = set.deadEndSize;
   for (let i = 0; i < G.N; i++) {
-    if (M.links[i].size !== 1 || i === G.start || i === G.goal || rnd() >= set.deadEndRate) continue;
+    if (M.links[i].size !== 1 || i === G.start || i === G.goal) continue;
+    // two numbers per dead end whatever is chosen, so the trees stay put when the choice changes
+    const lucky = rnd() < set.deadEndRate, which = rnd();
+    if (!lucky || !decor.length) continue;
     const [x, y] = G.center(i);
-    extras += put(pick(set.deadEnds, rnd), x - (ds * W) / 2, y - (ds * W) / 2, ds);
+    extras += put(decor[Math.floor(which * decor.length)], x - (ds * W) / 2, y - (ds * W) / 2, ds);
   }
 
   // sprites along the walls: on the grid corners and in the middle of each

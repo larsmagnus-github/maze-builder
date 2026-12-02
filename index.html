@@ -76,7 +76,8 @@
     <div class="content">
       <p class="tagline">
         A maze is a puzzle: branching passages, dead ends, and a way through.
-        Pick a shape (square, circle, triangle, hexagon, star or heart) and an algorithm, and a new maze draws itself. Find your
+        Pick a shape (square or heart), who is lost and what to find, and a
+        new snowy maze draws itself. Find your
         way with the arrow keys or your finger, or let the computer show you.
         Curious how it works? Read <a href="about.html">about mazes</a>.
       </p>
@@ -174,6 +175,24 @@
               role="group"
               aria-label="Thing to find"
             ></div>
+          </div>
+
+          <div class="panel">
+            <h3>Along the way</h3>
+            <p class="note" style="margin-bottom: 8px">
+              Things left in some of the dead ends. Click to switch each one
+              on or off.
+            </p>
+            <div
+              class="chips pics"
+              id="decor-chips"
+              role="group"
+              aria-label="Things along the way"
+            ></div>
+            <div class="btns" style="margin-top: 10px">
+              <button type="button" id="decor-all" class="ghost">All</button>
+              <button type="button" id="decor-none" class="ghost">None</button>
+            </div>
           </div>
 
           <div class="panel">
