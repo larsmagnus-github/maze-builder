@@ -42,7 +42,6 @@ const TILESETS = {
       { id: "wreath", label: "Wreath" },
       { id: "bauble", label: "Bauble" },
     ],
-    deadEndRate: 0.5, // share of the dead ends that get a sprite
     deadEndSize: 0.5,
     heroes: [
       { id: "nisse", label: "Nisse" },
@@ -136,8 +135,9 @@ const tilesReady = (id) => !!(tileCache[id] && tileCache[id].ready);
 
 // The ground, the path tiles and the sprites of a maze, as SVG. `hero` and
 // `goal` are the ids of the character and of the thing to find, `decor` the
-// ids of the sprites that may be left in dead ends.
-const tileLayers = (M, id, hero, goal, decor) => {
+// ids of the sprites that may be left in dead ends, and `rate` the share of
+// the dead ends that get one (0 to 1).
+const tileLayers = (M, id, hero, goal, decor, rate) => {
   const set = TILESETS[id], { uri, inline } = tileCache[id], { G } = M;
   const rnd = rngOf(M.seed + 7919); // the same maze always gets the same decorations
   const used = new Set();
@@ -166,7 +166,7 @@ const tileLayers = (M, id, hero, goal, decor) => {
   for (let i = 0; i < G.N; i++) {
     if (M.links[i].size !== 1 || i === G.start || i === G.goal) continue;
     // two numbers per dead end whatever is chosen, so the trees stay put when the choice changes
-    const lucky = rnd() < set.deadEndRate, which = rnd();
+    const lucky = rnd() < rate, which = rnd();
     if (!lucky || !decor.length) continue;
     const [x, y] = G.center(i);
     extras += put(decor[Math.floor(which * decor.length)], x - (ds * W) / 2, y - (ds * W) / 2, ds);

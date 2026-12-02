@@ -57,6 +57,7 @@ const DEFAULTS = {
   hero: "nisse", // the character that walks the maze
   goal: "sled", // the thing to find
   decor: null, // the things left in dead ends (null: all of them)
+  decorRate: 50, // percent of the dead ends that get one
   wall: 14, // wall thickness, in percent of the cell size
   heat: false, // color the cells by their distance from the entrance
   speed: 5,
@@ -715,7 +716,7 @@ const mazeSVG = (M, forExport) => {
   const lane = W - ww;
   let o = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${vx} ${vy} ${vw} ${vh}"${forExport ? "" : ' class="plain"'} role="img" aria-label="${(SHAPES.find((x) => x.id === G.kind) || SHAPES[0]).label}-shaped maze, ${G.label}">`;
   // image tiles replace the floor and the walls, on the grids made of squares
-  const tiled = c.tiles && G.rc && tilesReady(c.tiles) ? tileLayers(M, c.tiles, S.hero, S.goal, DECOR.map((d) => d.id).filter((d) => !S.decor || S.decor.includes(d))) : null;
+  const tiled = c.tiles && G.rc && tilesReady(c.tiles) ? tileLayers(M, c.tiles, S.hero, S.goal, DECOR.map((d) => d.id).filter((d) => !S.decor || S.decor.includes(d)), S.decorRate / 100) : null;
   if (tiled) {
     o += tiled.defs + `<rect x="${vx}" y="${vy}" width="${vw}" height="${vh}" fill="${TILESETS[c.tiles].ground}"/>` + tiled.tiles;
   } else {
@@ -766,7 +767,7 @@ const setPressed = (id, items, cur) => {
 };
 
 const syncHash = () => {
-  const q = new URLSearchParams({ shape: S.shape, algo: S.algo, size: S.size, loops: S.loops, seed: S.seed, length: S.length, hero: S.hero, goal: S.goal, decor: (S.decor || []).join(".") });
+  const q = new URLSearchParams({ shape: S.shape, algo: S.algo, size: S.size, loops: S.loops, seed: S.seed, length: S.length, hero: S.hero, goal: S.goal, decor: (S.decor || []).join("."), amount: S.decorRate });
   try { history.replaceState(null, "", "#" + q); } catch (e) {}
 };
 const readHash = () => {
@@ -776,9 +777,9 @@ const readHash = () => {
   if (LENGTHS.some((l) => l.id === q.get("length"))) S.length = q.get("length");
   if (q.has("decor")) S.decor = q.get("decor").split(".").filter((d) => /^[a-z]+$/.test(d));
   for (const k of ["hero", "goal"]) if (/^[a-z]+$/.test(q.get(k) || "")) S[k] = q.get(k); // checked against the tileset in initMaze
-  for (const [k, lo, hi] of [["size", 6, 60], ["loops", 0, 100], ["seed", 0, 1e9]]) {
+  for (const [k, lo, hi, as] of [["size", 6, 60], ["loops", 0, 100], ["seed", 0, 1e9], ["amount", 0, 100, "decorRate"]]) {
     const v = parseInt(q.get(k), 10);
-    if (Number.isFinite(v)) S[k] = Math.min(hi, Math.max(lo, v));
+    if (Number.isFinite(v)) S[as || k] = Math.min(hi, Math.max(lo, v));
   }
 };
 
@@ -835,6 +836,7 @@ const draw = () => {
   $("algo-note").textContent = (ALGOS.find((a) => a.id === S.algo) || ALGOS[0]).note;
   $("size-val").textContent = M.G.label;
   $("loops-val").textContent = S.loops + "%";
+  $("decor-rate-val").textContent = S.decorRate === 0 ? "None" : S.decorRate === 100 ? "Every dead end" : S.decorRate + "% of dead ends";
   $("speed-val").textContent = S.speed;
   $("seed").value = S.seed;
   const pct = Math.round((100 * M.sol.length) / M.G.N);
@@ -1074,6 +1076,7 @@ const initMaze = () => {
   };
   slider("size", "size", regenerate);
   slider("loops", "loops", regenerate);
+  slider("decor-rate", "decorRate", () => { draw(); syncHash(); });
   const length = $("length");
   length.innerHTML = LENGTHS.map((l) => `<option value="${l.id}">${l.label}</option>`).join("");
   if (!LENGTHS.some((l) => l.id === S.length)) S.length = DEFAULTS.length;
@@ -1093,7 +1096,7 @@ const initMaze = () => {
   $("export-png").onclick = exportPNG;
   $("export-svg").onclick = exportSVG;
   $("print").onclick = () => window.print();
-  addEventListener("hashchange", () => { readHash(); save(); regenerate(); ["size", "loops", "length"].forEach((k) => ($(k).value = S[k])); });
+  addEventListener("hashchange", () => { readHash(); save(); regenerate(); ["size", "loops", "length"].forEach((k) => ($(k).value = S[k])); $("decor-rate").value = S.decorRate; });
   setupPlay();
   regenerate();
 };

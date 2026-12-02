@@ -71,7 +71,7 @@ This fork draws the mazes from image tiles instead of lines (`js/tiles.js`), as 
 
 - **Who is lost**: one of five characters (nisse, elf, tomte, nissa, frost elf) stands at the start, inside a dotted ring with stars, and is the piece you move.
 - **What to find**: a sled, boots, a hat, a compass or a map waits at the goal, inside a hand-drawn sun.
-- **Along the way**: ten Christmas things (gift, snowman, candy cane, gingerbread, bell, star, lantern, stocking, wreath, bauble) are left at random in about half of the dead ends; switch each one on or off.
+- **Along the way**: ten Christmas things (gift, snowman, candy cane, gingerbread, bell, star, lantern, stocking, wreath, bauble) are left at random in dead ends; switch each one on or off, and set how many of the dead ends get one.
 - **Print**: prints the maze alone on one page, with the character at the start. PNG and SVG downloads include the tiles too.
 
 ### Run it locally
