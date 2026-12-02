@@ -87,16 +87,14 @@
             id="maze"
             class="canvas-box"
             tabindex="0"
-            aria-label="Maze. Use the arrow keys to move, or drag from the red dot."
+            aria-label="Maze. Use the arrow keys to move, or drag the character."
           ></div>
           <p class="note" id="play-note" aria-live="polite"></p>
           <div class="panel solve-panel">
             <h3>Solve</h3>
             <p class="note">
-              Arrow keys (or WASD) move the dot. On a circle, up goes toward
-              the center; on a triangle or a star, up and down cross the flat
-              side of the cell; on a hexagon, up and down try both slanted
-              sides. Or drag the dot with your mouse or finger.
+              Arrow keys (or WASD) move the character. Or drag it with your
+              mouse or finger.
             </p>
             <div class="btns" style="margin-top: 10px">
               <button type="button" id="solve">Show solution</button>
@@ -159,6 +157,26 @@
           </div>
 
           <div class="panel">
+            <h3>Who is lost</h3>
+            <div
+              class="chips pics"
+              id="hero-chips"
+              role="group"
+              aria-label="Character"
+            ></div>
+          </div>
+
+          <div class="panel">
+            <h3>What to find</h3>
+            <div
+              class="chips pics"
+              id="goal-chips"
+              role="group"
+              aria-label="Thing to find"
+            ></div>
+          </div>
+
+          <div class="panel">
             <h3>Algorithm</h3>
             <div
               class="chips"
@@ -169,24 +187,6 @@
             <p class="note" id="algo-note"></p>
           </div>
 
-          <div class="panel">
-            <h3>Look</h3>
-            <div
-              class="chips"
-              id="look-chips"
-              role="group"
-              aria-label="Colors"
-            ></div>
-            <div class="ctl">
-              <label for="wall">Wall thickness</label
-              ><span class="val" id="wall-val"></span>
-              <input type="range" id="wall" min="4" max="60" step="1" />
-            </div>
-            <label class="opt"
-              ><input type="checkbox" id="l-heat" /> Color by distance from
-              the entrance</label
-            >
-          </div>
         </div>
       </div>
 

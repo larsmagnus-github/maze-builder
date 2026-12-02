@@ -78,22 +78,51 @@ html:has(#omg-theme-css[href*="evol-blue"]) #stats .stat {
   background-color: var(--card-bg);
 }
 
-/* Print only the maze, in black on white, without the player */
+/* Print only the maze, on one page: everything else is taken out, and the
+   boxes around the maze lose their backgrounds, borders and spacing */
+@page {
+  margin: 10mm;
+}
 @media print {
-  body * {
-    visibility: hidden;
+  html,
+  body {
+    background: #fff !important;
   }
-  #maze,
-  #maze * {
-    visibility: visible;
+  html {
+    margin: 0 !important;
+    padding: 0 !important;
+  }
+  body::before,
+  body::after {
+    display: none !important;
+  }
+  body *:not(:has(#maze)):not(#maze):not(#maze *) {
+    display: none !important;
+  }
+  body,
+  body *:has(#maze) {
+    display: block !important;
+    position: static !important;
+    width: auto !important;
+    max-width: none !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    border: none !important;
+    background: none !important;
+    box-shadow: none !important;
   }
   #maze {
-    position: absolute;
-    left: 0;
-    top: 0;
     width: 100%;
     border: none;
+    border-radius: 0;
     background: #fff;
+    print-color-adjust: exact;
+    -webkit-print-color-adjust: exact;
+  }
+  #maze svg {
+    display: block;
+    width: 100%;
+    max-height: 270mm;
   }
   #maze .bg,
   #maze .floor {
@@ -104,7 +133,22 @@ html:has(#omg-theme-css[href*="evol-blue"]) #stats .stat {
   }
   #maze .heat,
   #maze #trail,
-  #maze #player {
+  #maze circle#player {
     display: none;
   }
+}
+
+/* picture buttons: the characters and the things to find */
+.chips.pics button {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  padding: 6px 8px;
+  min-width: 64px;
+  font-size: 0.8em;
+}
+.chips.pics img {
+  width: 40px;
+  height: 40px;
 }

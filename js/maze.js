@@ -19,10 +19,6 @@ const $ = (id) => document.getElementById(id);
 const shapeIcon = (d) => `<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="${d}"/></svg>`;
 const SHAPES = [
   { id: "square", label: "Square", icon: shapeIcon("M4 4h16v16H4z") },
-  { id: "circle", label: "Circle", icon: shapeIcon("M3.5 12a8.5 8.5 0 1 0 17 0a8.5 8.5 0 1 0-17 0z") },
-  { id: "triangle", label: "Triangle", icon: shapeIcon("M12 3.5 21.2 19.5H2.8z") },
-  { id: "hexagon", label: "Hexagon", icon: shapeIcon("M21 12 16.5 19.8H7.5L3 12 7.5 4.2H16.5z") },
-  { id: "star", label: "Star", icon: shapeIcon("M12 2.4 14.9 7.4H20.7L17.8 12.4 20.7 17.4H14.9L12 22.4 9.1 17.4H3.3L6.2 12.4 3.3 7.4H9.1z") },
   { id: "heart", label: "Heart", icon: shapeIcon("M12 20.5C6.5 16.6 3 13.4 3 9.3 3 6.6 5 4.5 7.6 4.5c1.8 0 3.4 1 4.4 2.6 1-1.6 2.6-2.6 4.4-2.6 2.6 0 4.6 2.1 4.6 4.8 0 4.1-3.5 7.3-9 11.2z") },
 ];
 
@@ -44,12 +40,7 @@ const ALGOS = [
 ];
 
 const LOOKS = [
-  { id: "paper", label: "Paper", bg: "#f4efe3", floor: "#fffdf7", wall: "#26231f", walk: "#e0533d", heat: "#2f7bd9" },
-  { id: "blueprint", label: "Blueprint", bg: "#10335e", floor: "#174579", wall: "#e8f1ff", walk: "#ffcf4a", heat: "#6ad1ff" },
-  { id: "hedge", label: "Hedge", bg: "#1f3a1c", floor: "#e0d3ae", wall: "#3f7a34", walk: "#b3261e", heat: "#e0892d" },
-  { id: "stone", label: "Stone", bg: "#1c2230", floor: "#2c3446", wall: "#c9c2b1", walk: "#ffb13b", heat: "#ffb13b" },
-  { id: "night", label: "Night", bg: "#0e1020", floor: "#141833", wall: "#6f8dff", walk: "#ffd76a", heat: "#ff5fa2" },
-  // drawn with image tiles (see tiles.js) on the square and heart mazes; the colors are for the other shapes
+  // drawn with image tiles (see tiles.js); the colors are used until the images are loaded
   { id: "christmas", label: "Christmas", tiles: "christmas", bg: "#2f6149", floor: "#ffffff", wall: "#1d4a36", walk: "#c81e2c", heat: "#1f8a55" },
 ];
 
@@ -62,7 +53,9 @@ const DEFAULTS = {
   loops: 0, // percent of dead ends opened into loops
   length: "any", // solution length: any, short, medium or long
   seed: newSeed(),
-  look: "paper",
+  look: "christmas",
+  hero: "nisse", // the character that walks the maze
+  goal: "sled", // the thing to find
   wall: 14, // wall thickness, in percent of the cell size
   heat: false, // color the cells by their distance from the entrance
   speed: 5,
@@ -708,6 +701,11 @@ const cellsD = (G, cells, ends) => {
   return d;
 };
 
+const heroAt = ([x, y]) => {
+  const s = TILESETS[lookOf().tiles].heroSize;
+  return `translate(${f2(x - (s * W) / 2)} ${f2(y - (s * W) / 2)}) scale(${s})`;
+};
+
 const mazeSVG = (M, forExport) => {
   const c = lookOf();
   const { G } = M;
@@ -716,7 +714,7 @@ const mazeSVG = (M, forExport) => {
   const lane = W - ww;
   let o = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${vx} ${vy} ${vw} ${vh}"${forExport ? "" : ' class="plain"'} role="img" aria-label="${(SHAPES.find((x) => x.id === G.kind) || SHAPES[0]).label}-shaped maze, ${G.label}">`;
   // image tiles replace the floor and the walls, on the grids made of squares
-  const tiled = c.tiles && G.rc && tilesReady(c.tiles) ? tileLayers(M, c.tiles) : null;
+  const tiled = c.tiles && G.rc && tilesReady(c.tiles) ? tileLayers(M, c.tiles, S.hero, S.goal) : null;
   if (tiled) {
     o += tiled.defs + `<rect x="${vx}" y="${vy}" width="${vw}" height="${vh}" fill="${TILESETS[c.tiles].ground}"/>` + tiled.tiles;
   } else {
@@ -736,7 +734,7 @@ const mazeSVG = (M, forExport) => {
     }
     o += "</g>";
   }
-  const solD = cellsD(G, M.sol, true);
+  const solD = cellsD(G, M.sol, !tiled); // with tiles, the start and the goal are inside the maze
   if (!forExport) {
     o += `<path id="solution" d="${solD}" fill="none" stroke="${c.walk}" stroke-width="${f2(lane * 0.3)}" stroke-linecap="round" stroke-linejoin="round" stroke-opacity="0.85" style="display:none"/>`;
   } else if (solShown) {
@@ -744,16 +742,17 @@ const mazeSVG = (M, forExport) => {
   }
   if (tiled) o += tiled.sprites;
   else o += `<path class="walls" d="${G.walls((a, b) => M.links[a].has(b))}" fill="none" stroke="${c.wall}" stroke-width="${f2(ww)}" stroke-linecap="${G.seams ? "round" : "square"}" stroke-linejoin="round"/>`;
-  if (!forExport) {
-    o += `<path id="trail" d="" fill="none" stroke="${c.heat}" stroke-width="${f2(lane * 0.22)}" stroke-linecap="round" stroke-linejoin="round" stroke-opacity="0.75"/>`;
-    o += `<circle id="player" r="${f2(lane * 0.3)}" fill="${c.walk}" stroke="${c.floor}" stroke-width="${f2(lane * 0.06)}"/>`;
-  }
+  if (!forExport) o += `<path id="trail" d="" fill="none" stroke="${c.heat}" stroke-width="${f2(lane * 0.22)}" stroke-linecap="round" stroke-linejoin="round" stroke-opacity="0.75"/>`;
+  // the player: the character with tiles (it stands at the start in a download), a dot otherwise
+  if (tiled) o += `<use id="player" href="#tl-hero-${S.hero}" transform="${heroAt(G.center(G.start))}"/>`;
+  else if (!forExport) o += `<circle id="player" r="${f2(lane * 0.3)}" fill="${c.walk}" stroke="${c.floor}" stroke-width="${f2(lane * 0.06)}"/>`;
   return o + "</svg>";
 };
 
 // ---------------------------------------------------------------- state and UI
 
 let M = null;
+let HEROES = [], GOALS = []; // the choices of character and of thing to find, from the tileset
 let solShown = false; // the solution is fully drawn
 let pos = 0, trail = [], moves = 0, won = false;
 
@@ -766,7 +765,7 @@ const setPressed = (id, items, cur) => {
 };
 
 const syncHash = () => {
-  const q = new URLSearchParams({ shape: S.shape, algo: S.algo, size: S.size, loops: S.loops, seed: S.seed, length: S.length });
+  const q = new URLSearchParams({ shape: S.shape, algo: S.algo, size: S.size, loops: S.loops, seed: S.seed, length: S.length, hero: S.hero, goal: S.goal });
   try { history.replaceState(null, "", "#" + q); } catch (e) {}
 };
 const readHash = () => {
@@ -774,6 +773,7 @@ const readHash = () => {
   if (SHAPES.some((s) => s.id === q.get("shape"))) S.shape = q.get("shape");
   if (GEN[q.get("algo")]) S.algo = q.get("algo");
   if (LENGTHS.some((l) => l.id === q.get("length"))) S.length = q.get("length");
+  for (const k of ["hero", "goal"]) if (/^[a-z]+$/.test(q.get(k) || "")) S[k] = q.get(k); // checked against the tileset in initMaze
   for (const [k, lo, hi] of [["size", 6, 60], ["loops", 0, 100], ["seed", 0, 1e9]]) {
     const v = parseInt(q.get(k), 10);
     if (Number.isFinite(v)) S[k] = Math.min(hi, Math.max(lo, v));
@@ -823,11 +823,11 @@ const draw = () => {
   drawPlayer();
   setPressed("shape-chips", SHAPES, S.shape);
   setPressed("algo-chips", ALGOS, S.algo);
-  setPressed("look-chips", LOOKS, S.look);
+  setPressed("hero-chips", HEROES, S.hero);
+  setPressed("goal-chips", GOALS, S.goal);
   $("algo-note").textContent = (ALGOS.find((a) => a.id === S.algo) || ALGOS[0]).note;
   $("size-val").textContent = M.G.label;
   $("loops-val").textContent = S.loops + "%";
-  $("wall-val").textContent = S.wall + "%";
   $("speed-val").textContent = S.speed;
   $("seed").value = S.seed;
   const pct = Math.round((100 * M.sol.length) / M.G.N);
@@ -855,8 +855,11 @@ const drawPlayer = () => {
   const dot = $("player"), tr = $("trail");
   if (!dot) return;
   const [x, y] = M.G.center(pos);
-  dot.setAttribute("cx", f2(x));
-  dot.setAttribute("cy", f2(y));
+  if (dot.tagName === "use") dot.setAttribute("transform", heroAt([x, y]));
+  else {
+    dot.setAttribute("cx", f2(x));
+    dot.setAttribute("cy", f2(y));
+  }
   tr.setAttribute("d", trail.length > 1 ? cellsD(M.G, trail, false) : "");
 };
 
@@ -1034,7 +1037,13 @@ const initMaze = () => {
   const change = (k, v) => { S[k] = v; save(); regenerate(); };
   chips("shape-chips", SHAPES, (s) => change("shape", s.id));
   chips("algo-chips", ALGOS, (a) => change("algo", a.id));
-  chips("look-chips", LOOKS, (l) => { S.look = l.id; save(); draw(); });
+  const pic = (kind) => (it) => ({ ...it, icon: `<img src="${tileFile(lookOf().tiles, kind + "-" + it.id)}" alt="" /><span>${it.label}</span>` });
+  HEROES = TILESETS[lookOf().tiles].heroes.map(pic("hero"));
+  GOALS = TILESETS[lookOf().tiles].goals.map(pic("goal"));
+  if (!HEROES.some((h) => h.id === S.hero)) S.hero = DEFAULTS.hero;
+  if (!GOALS.some((g) => g.id === S.goal)) S.goal = DEFAULTS.goal;
+  chips("hero-chips", HEROES, (h) => { S.hero = h.id; save(); draw(); syncHash(); });
+  chips("goal-chips", GOALS, (g) => { S.goal = g.id; save(); draw(); syncHash(); });
   // a slider sends many input events while it is dragged: rebuild at most
   // once per frame, with its latest value
   const slider = (id, k, redo) => {
@@ -1053,11 +1062,8 @@ const initMaze = () => {
   if (!LENGTHS.some((l) => l.id === S.length)) S.length = DEFAULTS.length;
   length.value = S.length;
   length.onchange = () => change("length", length.value);
-  slider("wall", "wall", draw);
   slider("speed", "speed", () => { $("speed-val").textContent = S.speed; });
-  const heat = $("l-heat");
-  heat.checked = !!S.heat;
-  heat.onchange = () => { S.heat = heat.checked; save(); draw(); };
+  S.heat = false;
   $("new").onclick = () => change("seed", newSeed());
   $("seed").onchange = () => {
     const v = parseInt($("seed").value, 10);

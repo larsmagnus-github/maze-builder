@@ -12,9 +12,11 @@
        cross     all four sides
      Every cell has a 4-bit mask of its open sides (N=1, E=2, S=4, W=8); the
      16 masks are these five tiles turned by quarter turns.
-   - upright sprites that are never rotated: "start" and "goal", the ones
-     listed in `walls` (scattered along the walls, on the grid corners and
-     the middle of each wall) and in `deadEnds` (left in some dead ends).
+   - upright sprites that are never rotated: the characters ("hero-<id>",
+     one of them walks the maze), the things to find ("goal-<id>", one of
+     them waits in the last cell), the ones listed in `walls` (scattered
+     along the walls, on the grid corners and the middle of each wall) and
+     in `deadEnds` (left in some dead ends).
 
    To make a new theme, copy a folder, redraw the images (SVG or PNG, square,
    same names) and add an entry here and a look with `tiles: "<id>"` in
@@ -30,6 +32,22 @@ const TILESETS = {
     deadEnds: ["gift", "snowman", "candy"],
     deadEndRate: 0.5, // share of the dead ends that get a sprite
     deadEndSize: 0.5,
+    heroes: [
+      { id: "nisse", label: "Nisse" },
+      { id: "elf", label: "Elf" },
+      { id: "tomte", label: "Tomte" },
+      { id: "nissa", label: "Nissa" },
+      { id: "frost", label: "Frost elf" },
+    ],
+    heroSize: 0.8,
+    goals: [
+      { id: "sled", label: "Sled" },
+      { id: "boots", label: "Boots" },
+      { id: "hat", label: "Hat" },
+      { id: "compass", label: "Compass" },
+      { id: "map", label: "Map" },
+    ],
+    goalSize: 0.6,
   },
 };
 
@@ -51,7 +69,32 @@ const TILE_OF = (() => {
 // SVG or PNG can't load files next to it. SVG tiles are embedded as SVG, which
 // stays sharp and leaves no seams between tiles; other images as data URIs.
 const tileCache = {};
-const tileNames = (set) => [...new Set([...Object.keys(PATH_TILES), "start", "goal", ...set.walls, ...set.deadEnds])];
+const tileNames = (set) => [...new Set([...Object.keys(PATH_TILES), ...set.heroes.map((h) => "hero-" + h.id), ...set.goals.map((g) => "goal-" + g.id), ...set.walls, ...set.deadEnds])];
+const tileFile = (id, name) => TILESETS[id].dir + name + TILESETS[id].ext;
+
+// The start and the goal are marked the way a child would draw them, so
+// they stand out on paper too: a dotted ring with a few stars around the
+// start, and a sun of uneven triangles around the thing to find.
+const startMark = (x, y) => {
+  const r = 0.46 * W;
+  let stars = "";
+  for (let k = 0; k < 6; k++) {
+    const a = (k + 0.5) * (Math.PI / 3), cx = x + 0.63 * W * Math.sin(a), cy = y - 0.63 * W * Math.cos(a), s = 0.09 * W, t = s * 0.3;
+    stars += `M${f2(cx)} ${f2(cy - s)}L${f2(cx + t)} ${f2(cy - t)}L${f2(cx + s)} ${f2(cy)}L${f2(cx + t)} ${f2(cy + t)}L${f2(cx)} ${f2(cy + s)}L${f2(cx - t)} ${f2(cy + t)}L${f2(cx - s)} ${f2(cy)}L${f2(cx - t)} ${f2(cy - t)}Z`;
+  }
+  return `<g class="start-mark"><circle cx="${f2(x)}" cy="${f2(y)}" r="${f2(r)}" fill="#e6f6ea" stroke="#d62f3a" stroke-width="0.9" stroke-linecap="round" stroke-dasharray="0.1 1.9"/><path d="${stars}" fill="#ffd34d" stroke="#e8891c" stroke-width="0.3" stroke-linejoin="round"/></g>`;
+};
+const goalMark = (x, y, rnd) => {
+  const n = 12, r0 = 0.4 * W, r1 = 0.62 * W;
+  const at = (a, r) => `${f2(x + r * Math.sin(a))} ${f2(y - r * Math.cos(a))}`;
+  let d = "";
+  for (let k = 0; k < n; k++) {
+    const a = ((k + (rnd() - 0.5) * 0.3) * 2 * Math.PI) / n;
+    const half = (Math.PI / n) * (0.55 + rnd() * 0.25);
+    d += `M${at(a - half, r0 * (0.94 + rnd() * 0.1))}L${at(a + (rnd() - 0.5) * 0.2, r1 * (0.88 + rnd() * 0.24))}L${at(a + half, r0 * (0.94 + rnd() * 0.1))}Z`;
+  }
+  return `<g class="goal-mark"><path d="${d}" fill="#ffd34d" stroke="#e8891c" stroke-width="0.6" stroke-linejoin="round"/><circle cx="${f2(x)}" cy="${f2(y)}" r="${f2(r0)}" fill="#fff6c9" stroke="#e8891c" stroke-width="0.6"/></g>`;
+};
 const loadTiles = (id, done) => {
   const set = TILESETS[id];
   if (!set || tileCache[id]) return;
@@ -79,8 +122,9 @@ const loadTiles = (id, done) => {
 };
 const tilesReady = (id) => !!(tileCache[id] && tileCache[id].ready);
 
-// The ground, the path tiles and the sprites of a maze, as SVG.
-const tileLayers = (M, id) => {
+// The ground, the path tiles and the sprites of a maze, as SVG. `hero` and
+// `goal` are the ids of the character and of the thing to find.
+const tileLayers = (M, id, hero, goal) => {
   const set = TILESETS[id], { uri, inline } = tileCache[id], { G } = M;
   const rnd = rngOf(M.seed + 7919); // the same maze always gets the same decorations
   const used = new Set();
@@ -89,21 +133,19 @@ const tileLayers = (M, id) => {
     return `<use href="#tl-${name}" transform="translate(${f2(x)} ${f2(y)})${turns ? ` rotate(${turns * 90} ${W / 2} ${W / 2})` : ""}${size !== 1 ? ` scale(${size})` : ""}"/>`;
   };
   const linked = (a, b) => a >= 0 && b >= 0 && M.links[a].has(b);
-  const [sr, sc] = G.rc[G.start], [gr, gc] = G.rc[G.goal];
 
-  // path tiles, one per cell, plus one outside each of the entrance and the exit
+  // path tiles, one per cell
   let tiles = "";
   for (let i = 0; i < G.N; i++) {
     const [r, c] = G.rc[i];
     let m = 0;
-    if (linked(i, G.idAt(r - 1, c)) || i === G.start) m |= 1;
+    if (linked(i, G.idAt(r - 1, c))) m |= 1;
     if (linked(i, G.idAt(r, c + 1))) m |= 2;
-    if (linked(i, G.idAt(r + 1, c)) || i === G.goal) m |= 4;
+    if (linked(i, G.idAt(r + 1, c))) m |= 4;
     if (linked(i, G.idAt(r, c - 1))) m |= 8;
     const t = TILE_OF[m];
     if (t) tiles += put(t[0], c * W, r * W, 1, t[1]);
   }
-  tiles += put("end", sc * W, (sr - 1) * W, 1, 2) + put("end", gc * W, (gr + 1) * W, 1, 0);
 
   // sprites in some of the dead ends
   let extras = "";
@@ -122,7 +164,7 @@ const tileLayers = (M, id) => {
     const a = G.idAt(r - 1, c - 1), b = G.idAt(r - 1, c), d = G.idAt(r, c - 1), e = G.idAt(r, c);
     if (a >= 0 || b >= 0 || d >= 0 || e >= 0) spot(c * W, r * W);
     // the wall above cell (r, c), and the one on its left
-    if (c < G.cols && (b >= 0 || e >= 0) && !linked(b, e) && !(e === G.start && b < 0) && !(b === G.goal && e < 0)) spot((c + 0.5) * W, r * W);
+    if (c < G.cols && (b >= 0 || e >= 0) && !linked(b, e)) spot((c + 0.5) * W, r * W);
     if (r < G.rows && (d >= 0 || e >= 0) && !linked(d, e)) spot(c * W, (r + 0.5) * W);
   }
   spots.sort((p, q) => p[1] - q[1] || p[0] - q[0]);
@@ -130,7 +172,11 @@ const tileLayers = (M, id) => {
   let walls = "";
   for (const [x, y, name] of spots) walls += put(name, x - (ws * W) / 2, y - (ws - 0.22) * W, ws);
 
-  const ends = put("start", (sc + 0.05) * W, (sr - 1) * W, 0.9) + put("goal", (gc + 0.05) * W, (gr + 1.05) * W, 0.9);
+  // the marks of the start and of the goal go over the trees; the character
+  // itself is the player, drawn by the maze on top of everything
+  const [sx, sy] = G.center(G.start), [gx, gy] = G.center(G.goal), gs = set.goalSize;
+  const ends = startMark(sx, sy) + goalMark(gx, gy, rnd) + put("goal-" + goal, gx - (gs * W) / 2, gy - (gs * W) / 2, gs);
+  used.add("hero-" + hero);
 
   // path tiles overlap their neighbors by a hair, which hides the seams
   let defs = "";

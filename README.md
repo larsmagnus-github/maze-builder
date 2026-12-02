@@ -65,6 +65,22 @@ You may also be interested in my other projects [Labyrinth-Maker](https://github
 
 Copyright (c) 2026 [Olivier Giulieri](https://evoluteur.github.io/).
 
-## Tile themes
+## Christmas maze builder
 
-The **Christmas** look draws square and heart mazes from image tiles instead of lines (`js/tiles.js`): five path tiles (`end`, `straight`, `corner`, `tee`, `cross`) that are rotated to fit each cell, plus upright sprites for the start, the goal, the walls and some dead ends. The images are in `img/tiles/christmas/`; redraw them, or copy the folder and add an entry to `TILESETS` in `js/tiles.js` and a look in `js/maze.js`, to make another theme. The other shapes keep the line drawing, in the theme's colors.
+This fork draws the mazes from image tiles instead of lines (`js/tiles.js`), as snowy paths through a forest, and keeps the square and heart shapes.
+
+- **Who is lost**: one of five characters (nisse, elf, tomte, nissa, frost elf) stands at the start, inside a dotted ring with stars, and is the piece you move.
+- **What to find**: a sled, boots, a hat, a compass or a map waits at the goal, inside a hand-drawn sun.
+- **Print**: prints the maze alone on one page, with the character at the start. PNG and SVG downloads include the tiles too.
+
+### Run it locally
+
+There is nothing to install or build. Serve the folder with any static web server, for example the one that comes with Python, and open http://localhost:8000:
+
+```bash
+python3 -m http.server 8000
+```
+
+### Tiles
+
+The images are in `img/tiles/christmas/`: five path tiles (`end`, `straight`, `corner`, `tee`, `cross`) that are rotated to fit each cell, and upright sprites for the characters (`hero-*`), the things to find (`goal-*`), the walls and some dead ends. Redraw them under the same names to change the look; the lists of characters and things to find are in `TILESETS` in `js/tiles.js`.
