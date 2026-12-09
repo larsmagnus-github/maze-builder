@@ -80,7 +80,7 @@ This fork draws the mazes from image tiles instead of lines (`js/tiles.js`), as 
 - **Dot-to-dot** (`dots/`): the generator from [Connect-The-Dots-Generator](https://github.com/cuSTEMized/Connect-The-Dots-Generator) by cuSTEMized (MIT), with its controls laid out in this project's style (see `dots/UPSTREAM.md`).
 - **Word search** (`wordsearch/`): the [word-search](https://github.com/blex41/word-search) library by blex41 (MIT) in `wordsearch/lib/`, with a page around it in the same style.
 
-The dot-to-dot and word search sheets have a Christmas frame (`js/frame.js`): trees around a field of snow, with the character chosen on the maze page in the corner. Dot-to-dot comes with seven Christmas drawings in `dots/pictures/`.
+The dot-to-dot and word search sheets have a Christmas frame (`js/frame.js`): trees around a field of snow, with the character chosen on the maze page in the corner. Dot-to-dot comes with six Christmas drawings in `dots/pictures/`.
 
 All three share the stylesheets in `css/` and the theme switch, and print their puzzle alone on one page (the box with the class `print-me`).
 

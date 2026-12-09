@@ -7,3 +7,5 @@ longer loaded (the file input is bound directly), paths and lines are looked up 
 drawing only, and the sliders redraw while they are dragged.
 The example drawing of a dog was replaced by Christmas drawings (pictures/), which are
 drawn for this project, with buttons to pick one, and the sheet got a Christmas frame.
+The three show/hide buttons were replaced by one choice, dots only or with lines; the
+outline itself is never shown, and the lines are never printed.

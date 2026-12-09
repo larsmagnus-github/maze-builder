@@ -14,9 +14,11 @@
     <link rel="stylesheet" href="../css/maze.css" />
     <style>
       /* from the original page */
-      .active-stroke { stroke: red; }
-      .white-stroke { stroke: white; }
-      .hide-drawing svg * { display: none; }
+      /* the outline that the dots come from is never shown: the dots are the puzzle */
+      .active-stroke, .white-stroke { stroke: none; }
+      @media print {
+        #container svg line.connector { display: none !important; }
+      }
       #container svg .temp { display: block !important; }
       #container svg { max-height: 100vh; cursor: default; }
       #picture-chips img { background: #fff; border-radius: 6px; }
@@ -39,7 +41,7 @@
     <h2>From a Christmas drawing to numbered dots</h2>
     <div class="content">
       <p class="tagline">
-        Pick a Christmas picture, or upload an SVG of your own, and its outline becomes a connect-the-dots puzzle. Choose how many dots there are and how big, then hide the path and print.
+        Pick a Christmas picture, or upload an SVG of your own, and its outline becomes a connect-the-dots puzzle. Choose how many dots there are and how big, see it with the lines drawn, and print the dots.
       </p>
       <div class="layout">
         <div class="stage">
@@ -56,13 +58,25 @@
             <div class="xmas-row bottom"></div>
           </div>
           <div class="panel solve-panel">
+            <h3>Show</h3>
+            <div class="chips" id="view-chips" role="group" aria-label="Show">
+              <button type="button" onclick="setLines(false)">Dots only</button>
+              <button type="button" onclick="setLines(true)">With lines</button>
+            </div>
+            <p class="note" style="margin-top: 10px">
+              Dots only is the puzzle as it prints. With lines shows what it
+              becomes when the dots are joined; the lines are never printed.
+            </p>
+          </div>
+
+          <div class="panel">
             <h3>Save</h3>
             <div class="btns">
               <button type="button" onclick="window.print()">Print</button>
             </div>
             <p class="note" style="margin-top: 10px">
-              Hide the path first, so only the numbered dots are printed.
-              Dots and numbers can be dragged to fine-tune them.
+              Prints the numbered dots without the lines. Dots and numbers
+              can be dragged to fine-tune them.
             </p>
           </div>
         </div>
@@ -87,11 +101,7 @@
               <label for="pathNumber">Path</label>
               <select id="pathNumber" onchange="changePath()" name="paths"></select>
             </div>
-            <div class="btns" style="margin-top: 12px">
-              <button type="button" class="ghost" onclick="togglePathColor()">Show or hide path</button>
-              <button type="button" class="ghost" onclick="toggleBackgroundVisibility()">Show or hide picture</button>
-              <button type="button" class="ghost" onclick="toggleLines()">Show or hide lines</button>
-            </div>
+
           </div>
 
           <div class="panel">
@@ -415,9 +425,48 @@
       OMG.setupPage("dots");
       xmasFrame("../");
 
+      // Two views: the dots alone, or joined by lines the way a child will
+      // draw them. The lines are redrawn whenever the dots change.
+      let linesOn = location.hash === "#lines"; // a link can open the page with the lines shown
+      const drawLines = () => {
+        const box = document.getElementById("container");
+        box.querySelectorAll("line.connector").forEach((l) => l.remove());
+        document.querySelectorAll("#view-chips button").forEach((b, i) => {
+          const on = (i === 1) === linesOn;
+          b.className = on ? "selected" : "";
+          b.setAttribute("aria-pressed", on);
+        });
+        if (!linesOn) return;
+        const svg = box.getElementsByTagName("svg")[0];
+        const first = svg.querySelector(".temp"); // lines go under the dots
+        const width = Math.max(1, parseInt(document.getElementById("radius").value) / 2.5);
+        pointsFromPath(selectedPaths, parseInt(document.getElementById("numSamples").value)).forEach((points, k) => {
+          // the same dots as the ones drawn (the generator leaves the last point out),
+          // joined in order, and back to the first one when the outline is closed
+          const dots = points.slice(0, -1);
+          const closed = /z\s*$/i.test(selectedPaths[k].getAttribute("d") || "");
+          for (let i = 1; i < dots.length + (closed ? 1 : 0); i++) {
+            const from = dots[i - 1], to = dots[i % dots.length];
+            const line = document.createElementNS("http://www.w3.org/2000/svg", "line");
+            line.setAttribute("x1", from[0]);
+            line.setAttribute("y1", from[1]);
+            line.setAttribute("x2", to[0]);
+            line.setAttribute("y2", to[1]);
+            line.setAttribute("stroke", "#d62f3a");
+            line.setAttribute("stroke-width", width);
+            line.setAttribute("stroke-linecap", "round");
+            line.setAttribute("class", "temp connector");
+            svg.insertBefore(line, first);
+          }
+        });
+      };
+      const setLines = (on) => { linesOn = on; drawLines(); };
+      const drawDots = draw;
+      draw = function () { drawDots(); drawLines(); };
+
       // The Christmas pictures: each button loads a drawing from pictures/
       // the same way an uploaded file is loaded, with a fitting number of points.
-      const PICTURES = [{"id": "hat", "label": "Hat", "points": 70, "angle": 8}, {"id": "boot", "label": "Boot", "points": 60, "angle": 10}, {"id": "tree", "label": "Tree", "points": 90, "angle": 20}, {"id": "star", "label": "Star", "points": 70, "angle": 20}, {"id": "bell", "label": "Bell", "points": 70, "angle": 8}, {"id": "gingerbread", "label": "Gingerbread", "points": 90, "angle": 10}, {"id": "gift", "label": "Gift", "points": 80, "angle": 10}];
+      const PICTURES = [{"id": "hat", "label": "Hat", "points": 70, "angle": 8}, {"id": "tree", "label": "Tree", "points": 60, "angle": 12}, {"id": "star", "label": "Star", "points": 70, "angle": 20}, {"id": "bell", "label": "Bell", "points": 70, "angle": 8}, {"id": "gingerbread", "label": "Gingerbread", "points": 60, "angle": 10}, {"id": "gift", "label": "Gift", "points": 80, "angle": 10}];
       const chipsBox = document.getElementById("picture-chips");
       const showPicture = (pic, svgText) => {
         document.getElementById("numSamples").value = pic.points;

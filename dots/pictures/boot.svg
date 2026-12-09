@@ -1,4 +1,0 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="500px" height="500px" viewBox="0 0 500 500">
-  <path fill="none" stroke="#F8B747" stroke-width="3" stroke-linejoin="round" d="M170 70 Q170 55 185 55 L275 55 Q290 55 290 70 L290 270 Q400 285 420 365 L420 415 Q420 435 400 435 L190 435 Q170 435 170 415 Z"/>
-  <g fill="none" stroke="#c9d3cf" stroke-width="3" stroke-linecap="round"><line x1="170" y1="110" x2="290" y2="110"/><line x1="170" y1="395" x2="420" y2="395"/></g>
-</svg>
