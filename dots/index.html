@@ -17,7 +17,8 @@
       /* the outline that the dots come from is never shown: the dots are the puzzle */
       .active-stroke, .white-stroke { stroke: none; }
       @media print {
-        #container svg line.connector { display: none !important; }
+        #container svg line.connector,
+        #container svg image.photo { display: none !important; }
       }
       #container svg .temp { display: block !important; }
       #container svg { max-height: 100vh; cursor: default; }
@@ -28,6 +29,7 @@
     </script>
     <script src="../js/omg.js"></script>
     <script src="../js/frame.js"></script>
+    <script src="trace.js"></script>
   </head>
 
   <body id="omg-body" class="medium">
@@ -99,7 +101,23 @@
           <div class="panel">
             <h3>Your own picture</h3>
             <div id="userActions">
-              <input type="file" id="fileUpload" accept="image/svg+xml,.svg" aria-label="SVG picture" />
+              <input type="file" id="fileUpload" accept="image/*,.svg" aria-label="Picture" />
+            </div>
+            <p class="note" style="margin-top: 8px">
+              A photo or drawing (PNG, JPG) works best with one shape on a
+              plain or see-through background. An SVG uses its first path.
+            </p>
+            <p class="note" id="trace-note" aria-live="polite" hidden></p>
+            <div id="trace-controls" hidden>
+              <div class="ctl" style="margin-top: 12px">
+                <label for="traceTol">Background tolerance</label
+                ><span class="val" id="traceTolValue"></span>
+                <input type="range" id="traceTol" min="1" max="100" value="30" />
+              </div>
+              <label class="opt"
+                ><input type="checkbox" id="show-photo" checked /> Show the picture
+                behind the dots</label
+              >
             </div>
             <div class="ctl" style="margin-top: 12px">
               <label for="pathNumber">Path</label>
@@ -111,9 +129,9 @@
           <div class="panel">
             <h3>Dots</h3>
             <p class="note" id="fixed-note" style="margin-bottom: 8px">
-              A Christmas picture is one line with a dot on every corner and
-              the rest spread evenly. The angle filter is for pictures of your
-              own.
+              Christmas pictures and photos are one line with a dot on every
+              corner and the rest spread evenly. The angle filter is for SVG
+              pictures.
             </p>
             <div class="ctl">
               <label for="numSamples">Number of points</label
@@ -468,11 +486,21 @@
         // a corner is where two segments meet at an angle
         const dir = (a, b) => Math.atan2(b[1] - a[1], b[0] - a[0]);
         const turn = (s1, s2) => { const t = Math.abs(dir(s1[s1.length - 2], s1[s1.length - 1]) - dir(s2[0], s2[1])); return Math.min(t, 2 * Math.PI - t) * 180 / Math.PI; };
+        const corners = [];
+        for (let k = 0; k + 1 < segs.length; k++) { const t = turn(segs[k], segs[k + 1]); if (t > 25) corners.push({ k, t }); }
+        // a traced outline can have more corners than there are dots: keep the sharpest
+        const room = Math.max(0, n - (closed ? 1 : 2));
+        if (corners.length > room) {
+          corners.sort((a, b) => b.t - a.t);
+          corners.length = room;
+          corners.sort((a, b) => a.k - b.k);
+        }
         const stops = [0]; // lengths of the dots that are always there: the start and the corners
         const bends = [false]; // whether the stretch after each stop has a curve in it
+        let c = 0;
         segs.forEach((seg, k) => {
           if (seg.curved) bends[bends.length - 1] = true;
-          if (k + 1 < segs.length && turn(seg, segs[k + 1]) > 25) { stops.push(ends[k]); bends.push(false); }
+          if (c < corners.length && corners[c].k === k) { stops.push(ends[k]); bends.push(false); c++; }
         });
         stops.push(total); // the end of the line (the start again when it is closed)
         // share the remaining dots between the curved stretches, by their length:
@@ -489,11 +517,19 @@
         parts.forEach((len, k) => { for (let j = 0; j <= extra[k]; j++) lens.push(stops[k] + (len * j) / (extra[k] + 1)); });
         if (!closed) lens.push(total);
         let j = 0;
-        return lens.map((L) => {
+        const pts = lens.map((L) => {
           while (j < at.length - 2 && at[j + 1] < L) j++;
           const u = at[j + 1] > at[j] ? (L - at[j]) / (at[j + 1] - at[j]) : 0;
           return [line[j][0] + (line[j + 1][0] - line[j][0]) * u, line[j][1] + (line[j + 1][1] - line[j][1]) * u];
         });
+        // two dots almost on top of each other (a sharp tip, two corners close
+        // together) become one
+        const near = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]) < 12;
+        const keep = [pts[0]];
+        for (const p of pts.slice(1)) if (!near(p, keep[keep.length - 1])) keep.push(p);
+        if (closed && keep.length > 2 && near(keep[keep.length - 1], keep[0])) keep.pop();
+        if (!closed) keep[keep.length - 1] = pts[pts.length - 1];
+        return keep;
       };
       const sampledPoints = pointsFromPath;
       pointsFromPath = function (paths, samples) {
@@ -567,6 +603,8 @@
         addPathOptions();
         document.getElementById("numSamples").value = pic.points;
         sampling(false);
+        $id("trace-controls").hidden = true;
+        traceNote("");
         draw();
         pressed(pic.id);
       };
@@ -577,7 +615,60 @@
         b.onclick = () => fetch(`pictures/${pic.id}.svg`).then((r) => r.text()).then((t) => showPicture(pic, t));
         chipsBox.appendChild(b);
       });
-      document.getElementById("fileUpload").addEventListener("change", () => { sampling(true); pressed(null); });
+      // A photo or drawing (PNG, JPG...): its outline is traced into one line
+      // (trace.js), and the picture itself stays faintly behind the dots
+      // until it is switched off. It is never printed.
+      const $id = (id) => document.getElementById(id);
+      let photo = null;
+      const traceNote = (text) => { $id("trace-note").textContent = text; $id("trace-note").hidden = !text; };
+      const showTraced = () => {
+        $id("traceTolValue").textContent = $id("traceTol").value;
+        const t = traceOutline(photo.img, +$id("traceTol").value);
+        if (!t) return traceNote("No shape found. Try a lower background tolerance, or a picture with a plainer background.");
+        traceNote("");
+        const im = t.image;
+        $id("container").innerHTML = `<svg xmlns="http://www.w3.org/2000/svg" width="500px" height="500px" viewBox="0 0 500 500">` +
+          `<image class="photo" href="${photo.src}" x="${im.x.toFixed(1)}" y="${im.y.toFixed(1)}" width="${im.width.toFixed(1)}" height="${im.height.toFixed(1)}" preserveAspectRatio="none" opacity="0.35"/>` +
+          `<path class="route" fill="none" stroke="#F8B747" stroke-width="3" d="${t.d}"/></svg>`;
+        removeOptions(pathSelector);
+        paths = Array.from($id("container").getElementsByTagName("path"));
+        selectedPaths = [paths[0]];
+        addPathOptions();
+        sampling(false);
+        draw();
+        showPhoto();
+      };
+      const showPhoto = () => {
+        const im = $id("container").querySelector("image.photo");
+        if (im) im.style.display = $id("show-photo").checked ? "" : "none";
+      };
+      $id("show-photo").onchange = showPhoto;
+      let traceFrame = 0;
+      $id("traceTol").oninput = () => {
+        if (photo && !traceFrame) traceFrame = requestAnimationFrame(() => { traceFrame = 0; showTraced(); });
+      };
+      $id("fileUpload").addEventListener("change", function () {
+        const file = this.files[0];
+        if (!file) return;
+        pressed(null);
+        traceNote("");
+        const svg = file.type === "image/svg+xml" || /\.svg$/i.test(file.name);
+        $id("trace-controls").hidden = svg;
+        if (svg) return sampling(true); // the generator's own upload handles it
+        const reader = new FileReader();
+        reader.onload = () => {
+          const img = new Image();
+          img.onload = () => {
+            photo = { src: reader.result, img };
+            $id("numSamples").value = 40;
+            $id("show-photo").checked = true;
+            showTraced();
+          };
+          img.onerror = () => { $id("trace-controls").hidden = true; traceNote("This browser can't open that kind of picture. Try a PNG or JPG."); };
+          img.src = reader.result;
+        };
+        reader.readAsDataURL(file);
+      });
       // the page starts with the hat, which is already in the page
       showPicture(PICTURES[0], document.getElementById("container").innerHTML);
     </script>

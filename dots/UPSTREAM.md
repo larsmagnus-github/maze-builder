@@ -12,3 +12,5 @@ outline itself is never shown, and the lines are never printed.
 Each Christmas drawing is a single line (the path with the class "route"; pictures/make.py
 draws them). The page puts a dot on every corner of the line and spreads the rest evenly, as
 many as the Number of points slider says. The show/hide buttons became one Show lines checkbox.
+PNG and JPG uploads are added: trace.js (written for this project) finds the outline of the
+main shape and turns it into one line, with the picture faintly behind it until switched off.
