@@ -1,93 +1,48 @@
-<!DOCTYPE html>
-<html>
+<!doctype html>
+<html lang="en">
   <head>
-    <meta charset="utf-8">
-    <meta http-equiv="X-UA-Compatible" content="IE=edge">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
-    <link rel="stylesheet" href="https://maxcdn.bootstrapcdn.com/bootstrap/3.3.7/css/bootstrap.min.css"/>
-    <title>Connect The Dots Generator</title>
-    <script src="https://code.jquery.com/jquery-3.2.1.min.js"
-            integrity="sha256-hwg4gsxgFZhOsEEamdOYGBf13FyQuiTwlAQgxVSNgt4="
-            crossorigin="anonymous"></script>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Dot-to-dot</title>
+    <link rel="icon" type="image/png" href="../favicon.png" />
+    <meta name="theme-color" content="#1a212d" />
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Overpass" />
+    <link id="omg-core-css" rel="stylesheet" href="../css/core.css" />
+    <link id="omg-theme-css" rel="stylesheet" href="../css/themes/dark/dark.css" />
+    <link id="omg-density-css" rel="stylesheet" href="../css/densities.css" />
+    <link rel="stylesheet" href="../css/common.css" />
+    <link rel="stylesheet" href="../css/maze.css" />
     <style>
-      textarea { width: 100%; }
+      /* from the original page */
       .active-stroke { stroke: red; }
       .white-stroke { stroke: white; }
-      svg { max-height: 100vh; }
       .hide-drawing svg * { display: none; }
-      svg .temp { display: block !important; }
+      #container svg .temp { display: block !important; }
+      #container svg { max-height: 100vh; cursor: default; }
     </style>
+    <script>
+      window.OMG_THEMES_BASE = "../";
+    </script>
+    <script src="../js/omg.js"></script>
   </head>
-  <body onload="draw()">
-    <!-- added for maze-builder: links to the other sections -->
-    <div style="display:flex;gap:16px;justify-content:center;padding:8px;font-size:16px;background:#2f6149;color:#fff"><a style="color:#fff;text-decoration:underline" href="../index.html">Maze</a><strong>Dot-to-dot</strong><a style="color:#fff;text-decoration:underline" href="../wordsearch/index.html">Word search</a></div>
-    <div class="container-fluid" style="margin:0px; padding:0px">
-        <div class="panel" style="background-color: rgba(0, 0, 0, 0.1);">
-        <div class="panel-heading"  style="background-color:#fff; color:#666; height: 50px; border-radius: 0 !important;">
-            <h2 align="center" style="padding:0px; margin:0px;">
-            Connect The Dots Generator
-            <span class="pull-right panel-collapse-clickable" data-toggle="collapse" data-parent="#accordion" href="#filterPanel">
-                <i class="glyphicon glyphicon-chevron-up"></i>
-            </span>
-            </h2>
-        </div>
-        <div id="filterPanel" class="panel-collapse panel-collapse collapse in">
-            <div class="panel-body">
-            <div class="row">
-                <div class="col-md-6">
-                <b>Instructions</b>: Upload an SVG image. The first Path object in the SVG will be used to create a connect-the-dots game. Use the options to automatically set the number of dots, dot sizes, and other features. You can also manually drag points and text for fine tuning. Toggle the Path line off using the Toggle Path button when you are done.
-                <hr>
-                <div id="userActions">
-                    <input type="file" id="fileUpload" type="button" class="btn btn-block"  style="background-color:#fff">
-                </div>
-                <br>
-                <!--- Added path number selector here -->
-                <label for="paths">Choose Path:</label>
-                <select id = "pathNumber" style = "width: 100%;padding: 3px;" onchange = "changePath()" name = "paths"></select>
-                <br>
-                <br>
-                <button type="button" class="btn btn-block" onclick="togglePathColor()" style="background-color:#fff">Toggle Path</button>
-                <br>
-                <button type="button" class="btn btn-block" onclick="toggleBackgroundVisibility()" style="background-color:#fff">Toggle Background Visibility</button>
-                <br>
-                <button type="button" class="btn btn-block" onclick="toggleLines()" style="background-color:#fff">Toggle Lines</button>
-                <br>
-                <label for="labeller">Function to generate dots indices:</label>
-                <textarea id="labeller" onchange="draw()">(pathIndex, i) => ((pathIndex ? String.fromCharCode(64 + pathIndex) : '') + (i + 1))</textarea>
-                <br><br>
-                </div>
-                <div class="col-md-6">
-                Number of points: <span id="numSamplesValue"></span>
-                <input type="range" min="1" max="300" value="50" id="numSamples" onchange="draw()">
-                <br>
-                Point size: <span id="radiusValue"></span>
-                <input type="range" min="1" max="50" value="5" id="radius" onchange="draw()">
-                <br>
-                Text font size: <span id="fontSizeValue"></span>
-                <input type="range" min="0" max="50" value="10" id="fontSize" onchange="draw()">
-                <br>
-                Text offset X: <span id="offsetXValue"></span>
-                <input type="range" min="-50" max="50" value="10" id="offsetX" onchange="draw()">
-                <br>
-                Text offset Y: <span id="offsetYValue"></span>
-                <input type="range" min="-50" max="50" value="-8" id="offsetY" onchange="draw()">
-                <br>
-                Filter out points forming an angle above : <span id="pointAlphaValue"></span>
-                <input type="range" min="1" max="100" value="20" id="pointAlpha" onchange="draw()">
-                <br>
-                <label for="customPointFilter">Alternate custom function to filter points:</label>
-                <textarea id="customPointFilter" onchange="draw()" placeholder="points => points.slice(0, 50)"></textarea>
-                </div>
-            </div>
-            </div>
-        </div>
-        </div>
-    </div>
 
-    <div id='container' align="center">
-        <!-- Default SVG Image-->
-        <!DOCTYPE svg PUBLIC "-//W3C//DTD SVG 1.1//EN" "http://www.w3.org/Graphics/SVG/1.1/DTD/svg11.dtd">
-        <svg version="1.1" id="Layer_1" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" x="0px" y="0px"
+  <body id="omg-body" class="medium">
+    <div id="omg-header">
+      <h1>Dot-to-dot</h1>
+      <div id="omg-header-tools">
+        <div id="omg-theme-picker"></div>
+      </div>
+    </div>
+    <nav class="sections" aria-label="Sections"><a href="../index.html">Maze</a><strong>Dot-to-dot</strong><a href="../wordsearch/index.html">Word search</a></nav>
+    <h2>From a drawing to numbered dots</h2>
+    <div class="content">
+      <p class="tagline">
+        Upload an SVG picture and its outline becomes a connect-the-dots puzzle. Choose how many dots there are and how big, then hide the path and print.
+      </p>
+      <div class="layout">
+        <div class="stage">
+          <div id="container" class="canvas-box sheet print-me">
+<svg version="1.1" id="Layer_1" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" x="0px" y="0px"
          width="500px" height="500px" viewBox="0 0 500 500" enable-background="new 0 0 500 500" xml:space="preserve">
         <path fill="none" stroke="#F8B747" stroke-miterlimit="10" d="M461.461,199.724c-0.321-2.895-8.578-23.998-23.328-43.475
                                          c16.377-63.024-2.257-83.485-2.257-83.485c-23.099-1.175-52.221,29.076-62.409,40.558c-10.323-2.599-19.036-2.604-28.346-1.939
@@ -252,8 +207,88 @@
                     c-0.305-1.021-0.552-2.024-0.949-2.812c-0.209-0.447-0.267-0.695-0.493-0.934c-0.209-0.234-0.46-0.41-0.671-0.463
                     C370.957,384.225,370.86,384.698,370.877,384.648"/>
         </svg>
+          </div>
+          <div class="panel solve-panel">
+            <h3>Save</h3>
+            <div class="btns">
+              <button type="button" onclick="window.print()">Print</button>
+            </div>
+            <p class="note" style="margin-top: 10px">
+              Hide the path first, so only the numbered dots are printed.
+              Dots and numbers can be dragged to fine-tune them.
+            </p>
+          </div>
+        </div>
+
+        <div class="side">
+          <div class="panel">
+            <h3>Picture</h3>
+            <div id="userActions">
+              <input type="file" id="fileUpload" accept="image/svg+xml,.svg" aria-label="SVG picture" />
+            </div>
+            <div class="ctl" style="margin-top: 12px">
+              <label for="pathNumber">Path</label>
+              <select id="pathNumber" onchange="changePath()" name="paths"></select>
+            </div>
+            <div class="btns" style="margin-top: 12px">
+              <button type="button" class="ghost" onclick="togglePathColor()">Show or hide path</button>
+              <button type="button" class="ghost" onclick="toggleBackgroundVisibility()">Show or hide picture</button>
+              <button type="button" class="ghost" onclick="toggleLines()">Show or hide lines</button>
+            </div>
+          </div>
+
+          <div class="panel">
+            <h3>Dots</h3>
+            <div class="ctl">
+              <label for="numSamples">Number of points</label
+              ><span class="val" id="numSamplesValue"></span>
+              <input type="range" id="numSamples" min="1" max="300" value="50" oninput="draw()" />
+            </div>
+            <div class="ctl">
+              <label for="radius">Point size</label
+              ><span class="val" id="radiusValue"></span>
+              <input type="range" id="radius" min="1" max="50" value="5" oninput="draw()" />
+            </div>
+            <div class="ctl">
+              <label for="pointAlpha">Filter out points forming an angle above</label
+              ><span class="val" id="pointAlphaValue"></span>
+              <input type="range" id="pointAlpha" min="1" max="100" value="20" oninput="draw()" />
+            </div>
+          </div>
+
+          <div class="panel">
+            <h3>Numbers</h3>
+            <div class="ctl">
+              <label for="fontSize">Text size</label
+              ><span class="val" id="fontSizeValue"></span>
+              <input type="range" id="fontSize" min="0" max="50" value="10" oninput="draw()" />
+            </div>
+            <div class="ctl">
+              <label for="offsetX">Text offset X</label
+              ><span class="val" id="offsetXValue"></span>
+              <input type="range" id="offsetX" min="-50" max="50" value="10" oninput="draw()" />
+            </div>
+            <div class="ctl">
+              <label for="offsetY">Text offset Y</label
+              ><span class="val" id="offsetYValue"></span>
+              <input type="range" id="offsetY" min="-50" max="50" value="-8" oninput="draw()" />
+            </div>
+          </div>
+
+          <div class="panel">
+            <h3>Advanced</h3>
+            <details>
+              <summary>Custom functions</summary>
+              <label class="field" for="labeller">Function to generate the labels of the dots</label>
+              <textarea id="labeller" class="code" spellcheck="false" onchange="draw()">(pathIndex, i) => ((pathIndex ? String.fromCharCode(64 + pathIndex) : '') + (i + 1))</textarea>
+              <label class="field" for="customPointFilter">Alternate function to filter points</label>
+              <textarea id="customPointFilter" class="code" spellcheck="false" onchange="draw()" placeholder="points => points.slice(0, 50)"></textarea>
+            </details>
+          </div>
+        </div>
+      </div>
     </div>
-  </body>
+    <!-- The generator, from cuSTEMized/Connect-The-Dots-Generator (see UPSTREAM.md) -->
     <script>
     // Helper functions
     function angle(p1, p2) {
@@ -270,7 +305,7 @@
         return rad * 180 / Math.PI;
     }
 
-    var paths = Array.from(document.getElementsByTagName('path'));
+    var paths = Array.from(document.getElementById('container').getElementsByTagName('path'));
     var pathSelector = document.getElementById('pathNumber');
     var selectedPaths = [paths[0]];
     var previousStrokeColor;
@@ -412,7 +447,7 @@
         var samples = parseInt(document.getElementById("numSamples").value);
         var svg = document.getElementById('container').getElementsByTagName('svg')[0]; // assumes only 1 svg element
         var pointsPerPathIndex = pointsFromPath(selectedPaths, samples);
-        var lines = Array.from(Array.from(document.getElementsByTagName('line')));
+        var lines = Array.from(Array.from(document.getElementById('container').getElementsByTagName('line')));
         if (lines.length) {
             lines.forEach((line) => line.remove())
         } else {
@@ -496,7 +531,7 @@
         imageSrc = b64DecodeUnicode(imageSrc);
         document.getElementById("container").innerHTML = imageSrc;
         removeOptions(pathSelector); //REMOVE THE OPTIONS FROM THE PREVIOUS SVG IMAGE
-        paths = Array.from(document.getElementsByTagName('path')); // resetting the paths and path variable
+        paths = Array.from(document.getElementById('container').getElementsByTagName('path')); // resetting the paths and path variable
         selectedPaths = [paths[0]]; // redefines path as the first path of the new
         addPathOptions(); //add new path options from new SVG (ImageSrc)
         draw();
@@ -516,29 +551,12 @@
             } // END reader.onload()
         } // END test if file.type === image
     }
-    if( window.FileReader ){
-        //Bind the input[type="file"] to the function runUpload()
-        $('#fileUpload').on('change', function(){ runUpload( this.files[0] ); });
-    }else{
-        // Report error message if FileReader is unavilable
-        var p   = document.createElement( 'p' ),
-            msg = document.createTextNode( 'Sorry, your browser does not support FileReader.' );
-        p.className = 'error';
-        p.appendChild( msg );
-        $('#userActions').el.innerHTML = '';
-        $('#userActions').el.appendChild( p );
-    }
+    // (maze-builder: bound without jQuery)
+    document.getElementById('fileUpload').addEventListener('change', function(){ runUpload( this.files[0] ); });
     </script>
-
-    <!-- for collapsible panel -->
-    <script src="https://maxcdn.bootstrapcdn.com/bootstrap/3.3.7/js/bootstrap.min.js"></script>
     <script>
-    $(".panel-collapse").on("hide.bs.collapse", function () {
-        $(".panel-collapse-clickable").find('i').removeClass("glyphicon-chevron-up").addClass("glyphicon-chevron-down");
-    });
-
-    $(".panel-collapse").on("show.bs.collapse", function () {
-        $(".panel-collapse-clickable").find('i').removeClass("glyphicon-chevron-down").addClass("glyphicon-chevron-up");
-    });
+      OMG.setupPage("dots");
+      draw();
     </script>
+  </body>
 </html>

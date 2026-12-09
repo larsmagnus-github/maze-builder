@@ -77,8 +77,10 @@ This fork draws the mazes from image tiles instead of lines (`js/tiles.js`), as 
 ### Sections
 
 - **Maze** (`index.html`): the Christmas maze builder described above.
-- **Dot-to-dot** (`dots/`): [Connect-The-Dots-Generator](https://github.com/cuSTEMized/Connect-The-Dots-Generator) by cuSTEMized (MIT), copied in as it is. It loads Bootstrap and jQuery from a CDN, so it needs an internet connection.
-- **Word search** (`wordsearch/`): the [word-search](https://github.com/blex41/word-search) library by blex41 (MIT) in `wordsearch/lib/`, with a small page around it.
+- **Dot-to-dot** (`dots/`): the generator from [Connect-The-Dots-Generator](https://github.com/cuSTEMized/Connect-The-Dots-Generator) by cuSTEMized (MIT), with its controls laid out in this project's style (see `dots/UPSTREAM.md`).
+- **Word search** (`wordsearch/`): the [word-search](https://github.com/blex41/word-search) library by blex41 (MIT) in `wordsearch/lib/`, with a page around it in the same style.
+
+All three share the stylesheets in `css/` and the theme switch, and print their puzzle alone on one page (the box with the class `print-me`).
 
 ### Run it locally
 

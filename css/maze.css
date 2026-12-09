@@ -96,11 +96,11 @@ html:has(#omg-theme-css[href*="evol-blue"]) #stats .stat {
   body::after {
     display: none !important;
   }
-  body *:not(:has(#maze)):not(#maze):not(#maze *) {
+  body *:not(:has(.print-me)):not(.print-me):not(.print-me *) {
     display: none !important;
   }
   body,
-  body *:has(#maze) {
+  body *:has(.print-me) {
     display: block !important;
     position: static !important;
     width: auto !important;
@@ -111,7 +111,7 @@ html:has(#omg-theme-css[href*="evol-blue"]) #stats .stat {
     background: none !important;
     box-shadow: none !important;
   }
-  #maze {
+  .print-me {
     width: 100%;
     border: none;
     border-radius: 0;
@@ -119,21 +119,21 @@ html:has(#omg-theme-css[href*="evol-blue"]) #stats .stat {
     print-color-adjust: exact;
     -webkit-print-color-adjust: exact;
   }
-  #maze svg {
+  .print-me svg {
     display: block;
     width: 100%;
     max-height: 270mm;
   }
-  #maze .bg,
-  #maze .floor {
+  .print-me .bg,
+  .print-me .floor {
     fill: #fff;
   }
-  #maze .walls {
+  .print-me .walls {
     stroke: #000;
   }
-  #maze .heat,
-  #maze #trail,
-  #maze circle#player {
+  .print-me .heat,
+  .print-me #trail,
+  .print-me circle#player {
     display: none;
   }
 }
@@ -159,4 +159,43 @@ html:has(#omg-theme-css[href*="evol-blue"]) #stats .stat {
   gap: 16px;
   margin: 4px 0 10px;
   font-size: 1.05em;
+}
+
+/* shared by the dot-to-dot and word search pages */
+.panel textarea {
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 9em;
+  padding: 8px 10px;
+  border: 2px solid var(--card-border);
+  border-radius: 8px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  resize: vertical;
+}
+.panel textarea.code {
+  min-height: 4.5em;
+  font-family: ui-monospace, Menlo, Consolas, monospace;
+  font-size: 0.85em;
+}
+.panel input[type="file"] {
+  width: 100%;
+  font: inherit;
+  color: inherit;
+}
+.panel details summary {
+  cursor: pointer;
+  opacity: 0.8;
+}
+.panel .field {
+  display: block;
+  margin: 12px 0 6px;
+}
+/* a white sheet of paper inside the box: what gets printed */
+.canvas-box.sheet {
+  background: #fff;
+  color: #1d2a24;
+  line-height: normal;
+  cursor: default;
 }

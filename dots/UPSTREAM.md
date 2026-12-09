@@ -1,4 +1,7 @@
 Copied from https://github.com/cuSTEMized/Connect-The-Dots-Generator (MIT, see license.md),
 commit 208dcd8c785dd614068f64f962307c44a9721c23.
 
-The only change is the row of links to the other sections at the top of index.html.
+index.html keeps the generator's script and its example drawing. Changed for maze-builder:
+the controls are laid out with this project's styles instead of Bootstrap, jQuery is no
+longer loaded (the file input is bound directly), paths and lines are looked up inside the
+drawing only, and the sliders redraw while they are dragged.
