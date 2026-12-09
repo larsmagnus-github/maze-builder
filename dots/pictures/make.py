@@ -65,7 +65,7 @@ write("tree", [
     '<circle cx="250" cy="150" r="10"/><circle cx="215" cy="240" r="10"/><circle cx="290" cy="245" r="10"/>'
     '<circle cx="175" cy="335" r="10"/><circle cx="250" cy="345" r="10"/><circle cx="328" cy="335" r="10"/>'
     '<circle cx="140" cy="425" r="10"/><circle cx="360" cy="425" r="10"/>', box="-25 -50 550 550")
-# gingerbread: the body, the bow tie, the smile and the icing on hands and feet are dots
+# gingerbread: the body, the bow tie and the icing on hands and feet are dots
 write("gingerbread", [
     (BLACK, "M205 178 C150 160 150 40 250 40 C350 40 350 160 295 178 C330 185 380 150 400 110 C410 85 455 95 448 130 "
             "C440 185 390 240 325 250 L322 320 C345 360 385 400 395 430 C405 465 360 485 335 460 C315 435 285 395 250 370 "
@@ -75,9 +75,8 @@ write("gingerbread", [
     (BLUE, "M388 152 L406 128 L424 152 L442 128", 40),
     (GREEN, "M68 234 L86 208 L104 234 L122 208", 40),
     (ORANGE, "M116 442 L135 418 L154 442 L173 418", 40),
-    (PURPLE, "M327 418 L346 442 L365 418 L384 442", 40),
-    (ORANGE, "M212 128 Q250 162 288 128", 24)],
-    '<circle cx="222" cy="100" r="9"/><circle cx="278" cy="100" r="9"/>'
+    (PURPLE, "M327 418 L346 442 L365 418 L384 442", 40)],
+    '<circle cx="222" cy="100" r="9"/><circle cx="278" cy="100" r="9"/><polyline points="215,130 230,143 250,148 270,143 285,130"/>'
     '<circle cx="198" cy="125" r="8"/><circle cx="302" cy="125" r="8"/>'
     '<circle cx="250" cy="250" r="10"/><circle cx="250" cy="288" r="10"/><circle cx="250" cy="326" r="10"/>')
 # gift: the box, the bow and the two ribbons are dots; only the stars are drawn already
