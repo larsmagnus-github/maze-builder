@@ -48,10 +48,14 @@ write("gingerbread",
       '<circle cx="250" cy="255" r="10"/><circle cx="250" cy="292" r="10"/><circle cx="250" cy="329" r="10"/>'
       '<polyline points="388,152 406,128 424,152 442,128"/><polyline points="68,234 86,208 104,234 122,208"/>'
       '<polyline points="116,442 135,418 154,442 173,418"/><polyline points="327,418 346,442 365,418 384,442"/>')
-# gift: one line: the box, its lid, the bow on top and the ribbon down the front
+# gift: one line round the box, its lid and the bow on top; the line under
+# the lid, the ribbon cross and the stars are drawn already
 write("gift",
-      "M225 450 L115 450 L115 250 L95 250 L95 190 L225 190 L236 172 C190 190 112 165 120 112 C126 72 196 86 240 148 "
-      "L260 148 C304 86 374 72 380 112 C388 165 310 190 264 172 L275 190 L405 190 L405 250 L385 250 L385 450 "
-      "L275 450 L275 250 L225 250 Z",
-      f'<polygon points="{poly(star(168, 310, 22, 10))}"/><polygon points="{poly(star(332, 310, 22, 10))}"/>'
-      f'<polygon points="{poly(star(168, 395, 22, 10))}"/><polygon points="{poly(star(332, 395, 22, 10))}"/>')
+      "M115 450 L115 250 L95 250 L95 190 L225 190 L236 172 C190 190 112 165 120 112 C126 72 196 86 240 148 "
+      "L260 148 C304 86 374 72 380 112 C388 165 310 190 264 172 L275 190 L405 190 L405 250 L385 250 L385 450 Z",
+      '<line x1="115" y1="250" x2="385" y2="250"/>'
+      '<line x1="225" y1="190" x2="225" y2="450"/><line x1="275" y1="190" x2="275" y2="450"/>'
+      '<line x1="115" y1="328" x2="225" y2="328"/><line x1="115" y1="372" x2="225" y2="372"/>'
+      '<line x1="275" y1="328" x2="385" y2="328"/><line x1="275" y1="372" x2="385" y2="372"/>'
+      f'<polygon points="{poly(star(170, 289, 20, 9))}"/><polygon points="{poly(star(330, 289, 20, 9))}"/>'
+      f'<polygon points="{poly(star(170, 411, 20, 9))}"/><polygon points="{poly(star(330, 411, 20, 9))}"/>')

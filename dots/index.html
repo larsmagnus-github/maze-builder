@@ -444,7 +444,7 @@
         const segs = []; // each one a polyline from its start to its end
         let i = 0, cmd = "", cur = null, start = null, closed = false;
         const pt = () => [parseFloat(tok[i++]), parseFloat(tok[i++])];
-        const curve = (f) => { const a = [cur]; for (let k = 1; k <= 30; k++) a.push(f(k / 30)); segs.push(a); cur = a[30]; };
+        const curve = (f) => { const a = [cur]; for (let k = 1; k <= 30; k++) a.push(f(k / 30)); a.curved = true; segs.push(a); cur = a[30]; };
         while (i < tok.length) {
           if (/[MLCQZ]/.test(tok[i])) cmd = tok[i++];
           if (cmd === "M") { cur = start = pt(); cmd = "L"; }
@@ -469,12 +469,20 @@
         const dir = (a, b) => Math.atan2(b[1] - a[1], b[0] - a[0]);
         const turn = (s1, s2) => { const t = Math.abs(dir(s1[s1.length - 2], s1[s1.length - 1]) - dir(s2[0], s2[1])); return Math.min(t, 2 * Math.PI - t) * 180 / Math.PI; };
         const stops = [0]; // lengths of the dots that are always there: the start and the corners
-        for (let k = 0; k + 1 < segs.length; k++) if (turn(segs[k], segs[k + 1]) > 25) stops.push(ends[k]);
+        const bends = [false]; // whether the stretch after each stop has a curve in it
+        segs.forEach((seg, k) => {
+          if (seg.curved) bends[bends.length - 1] = true;
+          if (k + 1 < segs.length && turn(seg, segs[k + 1]) > 25) { stops.push(ends[k]); bends.push(false); }
+        });
         stops.push(total); // the end of the line (the start again when it is closed)
-        // share the remaining dots between the stretches, by their length
+        // share the remaining dots between the curved stretches, by their length:
+        // a straight stretch needs no dots but its two ends (unless the whole
+        // line is straight, and then they all share)
         const fixed = stops.length - (closed ? 1 : 0), spare = Math.max(0, n - fixed);
         const parts = stops.slice(1).map((e, k) => e - stops[k]);
-        const want = parts.map((len) => (spare * len) / total), extra = want.map(Math.floor);
+        const any = bends.some(Boolean), weight = parts.map((len, k) => (!any || bends[k] ? len : 0));
+        const sum = weight.reduce((a, b) => a + b, 0) || 1;
+        const want = weight.map((w) => (spare * w) / sum), extra = want.map(Math.floor);
         let left = spare - extra.reduce((a, b) => a + b, 0);
         want.map((w, k) => [w - extra[k], k]).sort((a, b) => b[0] - a[0]).slice(0, left).forEach(([, k]) => extra[k]++);
         const lens = [];
@@ -537,8 +545,8 @@
         { id: "tree", label: "Tree", points: 50 },
         { id: "star", label: "Star", points: 10 },
         { id: "bell", label: "Bell", points: 30 },
-        { id: "gingerbread", label: "Gingerbread", points: 55 },
-        { id: "gift", label: "Gift", points: 55 },
+        { id: "gingerbread", label: "Gingerbread", points: 50 },
+        { id: "gift", label: "Gift", points: 36 },
       ];
       const chipsBox = document.getElementById("picture-chips");
       // the angle filter and the choice of path only apply to uploaded pictures
