@@ -86,8 +86,18 @@
           </div>
 
           <div class="panel">
+            <h3>Christmas words</h3>
+            <p class="note" style="margin-bottom: 8px">
+              Click a word to put it in the puzzle, and again to take it out.
+            </p>
+            <div class="chips" id="word-chips" role="group" aria-label="Christmas words"></div>
+          </div>
+
+          <div class="panel">
             <h3>Words</h3>
-            <p class="note" style="margin-bottom: 8px">One word per line.</p>
+            <p class="note" style="margin-bottom: 8px">
+              The words in the puzzle, one per line. Type your own here too.
+            </p>
             <textarea id="words" spellcheck="false" aria-label="Words, one per line">TOMTE
 NISSE
 SLÄDE
@@ -153,6 +163,35 @@ JUL</textarea>
         const left = dictionary.length - ws.words.length;
         $("note").textContent = left > 0 ? `${left} word${left > 1 ? "s" : ""} did not fit. Try a bigger grid.` : "";
       };
+      // Christmas words to pick from: each one is a button that adds the word
+      // to the list, or takes it out when it is there already.
+      const XMAS = ["TOMTE", "NISSE", "SLÄDE", "MÖSSA", "KARTA", "KOMPASS", "STÖVLAR", "JUL",
+        "GRAN", "STJÄRNA", "JULKLAPP", "SNÖ", "REN", "LJUS", "PEPPARKAKA", "GLÖGG", "SKINKA",
+        "SNÖGUBBE", "ÄNGEL", "KLOCKA", "KULA", "LUCIA", "ADVENT", "KRANS", "STRUMPA", "LYKTA"];
+      const listed = () => $("words").value.split("\n").map((w) => w.trim()).filter(Boolean);
+      const has = (list, word) => list.some((w) => w.toUpperCase() === word);
+      const syncChips = () => {
+        const list = listed();
+        document.querySelectorAll("#word-chips button").forEach((b) => {
+          const on = has(list, b.textContent);
+          b.className = on ? "selected" : "";
+          b.setAttribute("aria-pressed", on);
+        });
+      };
+      XMAS.forEach((word) => {
+        const b = document.createElement("button");
+        b.type = "button";
+        b.textContent = word;
+        b.onclick = () => {
+          const list = listed();
+          $("words").value = (has(list, word) ? list.filter((w) => w.toUpperCase() !== word) : [...list, word]).join("\n");
+          syncChips();
+          make();
+        };
+        $("word-chips").appendChild(b);
+      });
+      $("words").addEventListener("input", syncChips);
+      syncChips();
       $("make").onclick = make;
       $("print").onclick = () => window.print();
       for (const id of ["cols", "rows"]) $(id).oninput = make;
