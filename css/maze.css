@@ -234,3 +234,8 @@ html:has(#omg-theme-css[href*="evol-blue"]) #stats .stat {
     background: #2f6149 !important;
   }
 }
+.ctl input:disabled,
+.ctl select:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}

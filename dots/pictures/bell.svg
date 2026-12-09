@@ -1,4 +1,4 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="500px" height="500px" viewBox="0 0 500 500">
-  <path fill="none" stroke="#F8B747" stroke-width="3" stroke-linejoin="round" d="M250 50 Q280 50 280 80 Q380 110 380 250 Q380 330 430 380 L430 400 L300 400 Q300 450 250 450 Q200 450 200 400 L70 400 L70 380 Q120 330 120 250 Q120 110 220 80 Q220 50 250 50 Z"/>
-  <g fill="none" stroke="#c9d3cf" stroke-width="3" stroke-linecap="round"><line x1="200" y1="400" x2="300" y2="400"/></g>
+  <path class="dots" data-color="#111111" fill="none" stroke="#111111" stroke-width="3" stroke-linejoin="round" d="M250 50 L280 80 L316 96 L344 122 L364 156 L376 198 L380 250 L386 300 L402 343 L430 380 L430 400 L300 400 L288 438 L250 450 L212 438 L200 400 L70 400 L70 380 L98 343 L114 300 L120 250 L124 198 L136 156 L156 122 L184 96 L220 80 Z"/>
+  <g fill="none" stroke="#c9d3cf" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><line x1="200" y1="400" x2="300" y2="400"/><polygon points="250,20 266,36 250,52 234,36"/></g>
 </svg>

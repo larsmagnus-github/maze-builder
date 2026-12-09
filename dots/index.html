@@ -41,7 +41,7 @@
     <h2>From a Christmas drawing to numbered dots</h2>
     <div class="content">
       <p class="tagline">
-        Pick a Christmas picture, or upload an SVG of your own, and its outline becomes a connect-the-dots puzzle. Choose how many dots there are and how big, see it with the lines drawn, and print the dots.
+        Pick a Christmas picture, or upload an SVG of your own, and its outline becomes a connect-the-dots puzzle. Choose how big the dots and numbers are, tick Show lines to see what it becomes, and print the dots.
       </p>
       <div class="layout">
         <div class="stage">
@@ -50,8 +50,8 @@
             <div class="xmas-snow">
               <div id="container">
 <svg xmlns="http://www.w3.org/2000/svg" width="500px" height="500px" viewBox="0 0 500 500">
-  <path fill="none" stroke="#F8B747" stroke-width="3" stroke-linejoin="round" d="M90 400 Q90 370 120 370 L130 370 Q150 200 300 110 Q330 60 380 90 Q420 120 390 160 Q360 190 330 160 Q360 260 370 370 L380 370 Q410 370 410 400 Q410 430 380 430 L120 430 Q90 430 90 400 Z"/>
-  <g fill="none" stroke="#c9d3cf" stroke-width="3" stroke-linecap="round"><line x1="130" y1="370" x2="370" y2="370"/><circle cx="362" cy="124" r="34"/></g>
+  <path class="dots" data-color="#111111" fill="none" stroke="#111111" stroke-width="3" stroke-linejoin="round" d="M90 400 L120 370 L130 370 L138 323 L152 279 L171 239 L195 202 L225 168 L260 137 L300 110 L335 80 L380 90 L402 122 L390 160 L360 175 L330 160 L341 200 L351 242 L359 284 L365 326 L370 370 L380 370 L410 400 L380 430 L293 430 L207 430 L120 430 Z"/>
+  <g fill="none" stroke="#c9d3cf" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><line x1="130" y1="370" x2="370" y2="370"/><circle cx="362" cy="124" r="34"/></g>
 </svg>
               </div>
             </div>
@@ -59,10 +59,14 @@
           </div>
           <div class="panel solve-panel">
             <h3>Show</h3>
-            <div class="chips" id="view-chips" role="group" aria-label="Show">
-              <button type="button" onclick="setLines(false)">Dots only</button>
-              <button type="button" onclick="setLines(true)">With lines</button>
-            </div>
+            <label class="opt"
+              ><input type="checkbox" id="show-lines" onchange="setLines(this.checked)" /> Show lines</label
+            >
+            <p class="note" style="margin-top: 10px">
+              Joins the dots the way they will be drawn. The lines are only
+              for looking: they are never printed.
+            </p>
+          </div>
             <p class="note" style="margin-top: 10px">
               Dots only is the puzzle as it prints. With lines shows what it
               becomes when the dots are joined; the lines are never printed.
@@ -106,6 +110,10 @@
 
           <div class="panel">
             <h3>Dots</h3>
+            <p class="note" id="fixed-note" style="margin-bottom: 8px">
+              The Christmas pictures have their dots in fixed places. The
+              number of points is for pictures of your own.
+            </p>
             <div class="ctl">
               <label for="numSamples">Number of points</label
               ><span class="val" id="numSamplesValue"></span>
@@ -425,25 +433,35 @@
       OMG.setupPage("dots");
       xmasFrame("../");
 
-      // Two views: the dots alone, or joined by lines the way a child will
-      // draw them. The lines are redrawn whenever the dots change.
+      // The Christmas pictures have their dots placed by hand: every corner
+      // of a path with the class "dots" is one dot. Other pictures (uploads)
+      // get their dots from the generator's sampling, as before.
+      const isExact = (path) => path.classList.contains("dots");
+      const sampledPoints = pointsFromPath;
+      pointsFromPath = function (paths, samples) {
+        const sampled = paths.some((p) => !isExact(p)) ? sampledPoints(paths.filter((p) => !isExact(p)), samples) : [];
+        return paths.map((path) => {
+          if (!isExact(path)) return sampled.shift();
+          const d = path.getAttribute("d");
+          const pts = (d.match(/-?\d+(?:\.\d+)?\s+-?\d+(?:\.\d+)?/g) || []).map((xy) => xy.split(/\s+/).map(Number));
+          // the generator leaves the last point out, so one is added for it to drop
+          return [...pts, /z\s*$/i.test(d) ? pts[0] : pts[pts.length - 1]];
+        });
+      };
+
+      // The lines that join the dots, the way a child will draw them. They
+      // are redrawn whenever the dots change, and never printed.
       let linesOn = location.hash === "#lines"; // a link can open the page with the lines shown
       const drawLines = () => {
         const box = document.getElementById("container");
         box.querySelectorAll("line.connector").forEach((l) => l.remove());
-        document.querySelectorAll("#view-chips button").forEach((b, i) => {
-          const on = (i === 1) === linesOn;
-          b.className = on ? "selected" : "";
-          b.setAttribute("aria-pressed", on);
-        });
+        document.getElementById("show-lines").checked = linesOn;
         if (!linesOn) return;
         const svg = box.getElementsByTagName("svg")[0];
         const first = svg.querySelector(".temp"); // lines go under the dots
         const width = Math.max(1, parseInt(document.getElementById("radius").value) / 2.5);
         pointsFromPath(selectedPaths, parseInt(document.getElementById("numSamples").value)).forEach((points, k) => {
-          // the same dots as the ones drawn (the generator leaves the last point out),
-          // joined in order, and back to the first one when the outline is closed
-          const dots = points.slice(0, -1);
+          const dots = points.slice(0, -1); // the same dots as the ones drawn
           const closed = /z\s*$/i.test(selectedPaths[k].getAttribute("d") || "");
           for (let i = 1; i < dots.length + (closed ? 1 : 0); i++) {
             const from = dots[i - 1], to = dots[i % dots.length];
@@ -452,7 +470,7 @@
             line.setAttribute("y1", from[1]);
             line.setAttribute("x2", to[0]);
             line.setAttribute("y2", to[1]);
-            line.setAttribute("stroke", "#d62f3a");
+            line.setAttribute("stroke", selectedPaths[k].dataset.color || "#d62f3a");
             line.setAttribute("stroke-width", width);
             line.setAttribute("stroke-linecap", "round");
             line.setAttribute("class", "temp connector");
@@ -461,27 +479,56 @@
         });
       };
       const setLines = (on) => { linesOn = on; drawLines(); };
-      const drawDots = draw;
-      draw = function () { drawDots(); drawLines(); };
 
-      // The Christmas pictures: each button loads a drawing from pictures/
-      // the same way an uploaded file is loaded, with a fitting number of points.
-      const PICTURES = [{"id": "hat", "label": "Hat", "points": 70, "angle": 8}, {"id": "tree", "label": "Tree", "points": 60, "angle": 12}, {"id": "star", "label": "Star", "points": 70, "angle": 20}, {"id": "bell", "label": "Bell", "points": 70, "angle": 8}, {"id": "gingerbread", "label": "Gingerbread", "points": 60, "angle": 10}, {"id": "gift", "label": "Gift", "points": 80, "angle": 10}];
+      // In a Christmas picture every part (the body, a bow, a ribbon) is its
+      // own run of dots, in its own color and numbered from 1.
+      const colorDots = () => {
+        if (!selectedPaths.some(isExact)) return;
+        const svg = document.getElementById("container").getElementsByTagName("svg")[0];
+        const circles = svg.querySelectorAll("circle.temp"), labels = svg.querySelectorAll("text.temp");
+        let n = 0;
+        pointsFromPath(selectedPaths, 0).forEach((points, k) => {
+          const color = selectedPaths[k].dataset.color || "black";
+          for (let i = 0; i < points.length - 1; i++, n++) {
+            circles[n].setAttribute("fill", color);
+            labels[n].setAttribute("fill", color);
+            labels[n].textContent = i + 1;
+          }
+        });
+      };
+      const drawDots = draw;
+      draw = function () { drawDots(); colorDots(); drawLines(); };
+
+      // The Christmas pictures: each button loads a drawing from pictures/.
+      const PICTURES = [
+        { id: "hat", label: "Hat" },
+        { id: "tree", label: "Tree" },
+        { id: "star", label: "Star" },
+        { id: "bell", label: "Bell" },
+        { id: "gingerbread", label: "Gingerbread" },
+        { id: "gift", label: "Gift" },
+      ];
       const chipsBox = document.getElementById("picture-chips");
+      // the sliders that place the dots only apply to uploaded pictures
+      const sampling = (on) => {
+        for (const id of ["numSamples", "pointAlpha", "pathNumber"]) document.getElementById(id).disabled = !on;
+        document.getElementById("fixed-note").hidden = on;
+      };
+      const pressed = (id) => chipsBox.querySelectorAll("button").forEach((b, i) => {
+        const on = PICTURES[i].id === id;
+        b.className = on ? "selected" : "";
+        b.setAttribute("aria-pressed", on);
+      });
       const showPicture = (pic, svgText) => {
-        document.getElementById("numSamples").value = pic.points;
-        document.getElementById("pointAlpha").value = pic.angle;
         document.getElementById("container").innerHTML = svgText;
         removeOptions(pathSelector);
         paths = Array.from(document.getElementById("container").getElementsByTagName("path"));
-        selectedPaths = [paths[0]];
+        selectedPaths = paths.filter(isExact);
         addPathOptions();
+        pathSelector.value = "ALL";
+        sampling(false);
         draw();
-        chipsBox.querySelectorAll("button").forEach((b, i) => {
-          const on = PICTURES[i].id === pic.id;
-          b.className = on ? "selected" : "";
-          b.setAttribute("aria-pressed", on);
-        });
+        pressed(pic.id);
       };
       PICTURES.forEach((pic) => {
         const b = document.createElement("button");
@@ -490,6 +537,7 @@
         b.onclick = () => fetch(`pictures/${pic.id}.svg`).then((r) => r.text()).then((t) => showPicture(pic, t));
         chipsBox.appendChild(b);
       });
+      document.getElementById("fileUpload").addEventListener("change", () => { sampling(true); pressed(null); });
       // the page starts with the hat, which is already in the page
       showPicture(PICTURES[0], document.getElementById("container").innerHTML);
     </script>

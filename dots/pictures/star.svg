@@ -1,4 +1,4 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="500px" height="500px" viewBox="0 0 500 500">
-  <path fill="none" stroke="#F8B747" stroke-width="3" stroke-linejoin="round" d="M250 65 L300 196 L440 203 L331 291 L368 427 L250 350 L132 427 L169 291 L60 203 L200 196 Z"/>
-  <g fill="none" stroke="#c9d3cf" stroke-width="3" stroke-linecap="round"><circle cx="220" cy="250" r="9"/><circle cx="280" cy="250" r="9"/><polyline points="225,290 237,300 250,304 263,300 275,290"/></g>
+  <path class="dots" data-color="#111111" fill="none" stroke="#111111" stroke-width="3" stroke-linejoin="round" d="M250 65 L300 196 L440 203 L331 291 L368 427 L250 350 L132 427 L169 291 L60 203 L200 196 Z"/>
+  <g fill="none" stroke="#c9d3cf" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><circle cx="220" cy="250" r="9"/><circle cx="280" cy="250" r="9"/><polyline points="225,290 237,300 250,304 263,300 275,290"/></g>
 </svg>
