@@ -199,3 +199,38 @@ html:has(#omg-theme-css[href*="evol-blue"]) #stats .stat {
   line-height: normal;
   cursor: default;
 }
+
+/* the Christmas frame around a sheet (see js/frame.js) */
+.canvas-box.sheet.xmas {
+  background: #2f6149;
+}
+.xmas-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  padding: 12px 12px 4px;
+  line-height: 0;
+}
+.xmas-row.bottom {
+  padding: 6px 12px 10px;
+}
+.xmas-row img {
+  width: 6.4%;
+}
+.xmas-row img.hero {
+  width: 11%;
+  margin-top: -4%;
+}
+.xmas-snow {
+  margin: 0 14px;
+  padding: 20px 12px 16px;
+  background: #fff;
+  border: 4px solid #dcebf7;
+  border-radius: 20px;
+  box-shadow: 0 0 0 3px #9fc0dc;
+}
+@media print {
+  .print-me.xmas {
+    background: #2f6149 !important;
+  }
+}

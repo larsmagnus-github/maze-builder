@@ -13,15 +13,18 @@
     <link rel="stylesheet" href="../css/common.css" />
     <link rel="stylesheet" href="../css/maze.css" />
     <style>
-      #sheet { padding: 24px 16px 18px; }
       #grid { border-collapse: collapse; margin: 0 auto; }
       #grid td {
         width: 2em; height: 2em; padding: 0; text-align: center;
         font: 600 1.25em ui-monospace, Menlo, Consolas, monospace;
         border: 1px solid #c5dcf0;
+        color: #1d3f30;
       }
       #list { columns: 3; margin: 18px auto 0; padding-left: 1.4em; max-width: 30em; font-size: 1.1em; }
-      #list li { margin: 2px 0; }
+      #list li {
+        margin: 3px 0; padding-left: 1.6em; list-style: none; color: #1d3f30;
+        background: url(../img/tiles/christmas/star.svg) left center / 1.15em no-repeat;
+      }
     </style>
     <script>
       window.OMG_THEMES_BASE = "../";
@@ -37,16 +40,20 @@
       </div>
     </div>
     <nav class="sections" aria-label="Sections"><a href="../index.html">Maze</a><a href="../dots/index.html">Dot-to-dot</a><strong>Word search</strong></nav>
-    <h2>Hidden words, one grid</h2>
+    <h2>Hidden words in the snow</h2>
     <div class="content">
       <p class="tagline">
         Type the words to hide, pick the size of the grid, and a new word search draws itself. Print it and circle the words as you find them.
       </p>
       <div class="layout">
         <div class="stage">
-          <div id="sheet" class="canvas-box sheet print-me">
-            <table id="grid"></table>
-            <ul id="list"></ul>
+          <div id="sheet" class="canvas-box sheet xmas print-me">
+            <div class="xmas-row"></div>
+            <div class="xmas-snow">
+              <table id="grid"></table>
+              <ul id="list"></ul>
+            </div>
+            <div class="xmas-row bottom"></div>
           </div>
           <p class="note" id="note" aria-live="polite"></p>
           <div class="panel solve-panel">
@@ -103,10 +110,12 @@ JUL</textarea>
         </div>
       </div>
     </div>
+    <script src="../js/frame.js"></script>
     <script src="lib/wordsearch.min.js"></script>
     <script>
       // A small page around the word-search library (see lib/UPSTREAM.md).
       OMG.setupPage("words");
+      xmasFrame("../");
       const $ = (id) => document.getElementById(id);
       const make = () => {
         const dictionary = $("words").value.split("\n").map((w) => w.trim()).filter(Boolean);

@@ -5,3 +5,5 @@ index.html keeps the generator's script and its example drawing. Changed for maz
 the controls are laid out with this project's styles instead of Bootstrap, jQuery is no
 longer loaded (the file input is bound directly), paths and lines are looked up inside the
 drawing only, and the sliders redraw while they are dragged.
+The example drawing of a dog was replaced by Christmas drawings (pictures/), which are
+drawn for this project, with buttons to pick one, and the sheet got a Christmas frame.
