@@ -74,6 +74,12 @@ This fork draws the mazes from image tiles instead of lines (`js/tiles.js`), as 
 - **Along the way**: ten Christmas things (gift, snowman, candy cane, gingerbread, bell, star, lantern, stocking, wreath, bauble) are left at random in dead ends; switch each one on or off, and set how many of the dead ends get one.
 - **Print**: prints the maze alone on one page, with the character at the start. PNG and SVG downloads include the tiles too.
 
+### Sections
+
+- **Maze** (`index.html`): the Christmas maze builder described above.
+- **Dot-to-dot** (`dots/`): [Connect-The-Dots-Generator](https://github.com/cuSTEMized/Connect-The-Dots-Generator) by cuSTEMized (MIT), copied in as it is. It loads Bootstrap and jQuery from a CDN, so it needs an internet connection.
+- **Word search** (`wordsearch/`): the [word-search](https://github.com/blex41/word-search) library by blex41 (MIT) in `wordsearch/lib/`, with a small page around it.
+
 ### Run it locally
 
 There is nothing to install or build. Serve the folder with any static web server, for example the one that comes with Python, and open http://localhost:8000:

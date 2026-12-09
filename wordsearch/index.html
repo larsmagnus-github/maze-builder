@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Word search</title>
+    <style>
+      body { font-family: system-ui, sans-serif; margin: 0; background: #f4f8fc; color: #1d3f30; }
+      .sections { display: flex; gap: 16px; justify-content: center; padding: 8px; font-size: 16px; background: #2f6149; color: #fff; }
+      .sections a { color: #fff; }
+      main { max-width: 900px; margin: 0 auto; padding: 16px; display: grid; grid-template-columns: 260px 1fr; gap: 24px; }
+      h1 { grid-column: 1 / -1; margin: 0; }
+      label { display: block; margin-top: 12px; font-weight: 600; }
+      textarea, input[type="number"] { width: 100%; box-sizing: border-box; font: inherit; padding: 6px; }
+      textarea { height: 180px; }
+      .check { font-weight: 400; }
+      button { font: inherit; padding: 8px 14px; margin: 14px 6px 0 0; cursor: pointer; }
+      #grid { border-collapse: collapse; margin: 0 auto; }
+      #grid td { width: 2em; height: 2em; text-align: center; font: 600 1.2em ui-monospace, Menlo, monospace; border: 1px solid #c5dcf0; background: #fff; }
+      #list { columns: 3; padding-left: 1.2em; font-size: 1.1em; }
+      #note { color: #8f1620; }
+      @media (max-width: 700px) { main { grid-template-columns: 1fr; } }
+      @media print {
+        .sections, .controls, h1 { display: none; }
+        body { background: #fff; }
+        main { display: block; }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="sections"><a href="../index.html">Maze</a><a href="../dots/index.html">Dot-to-dot</a><strong>Word search</strong></div>
+    <main>
+      <h1>Word search</h1>
+      <div class="controls">
+        <label for="words">Words, one per line</label>
+        <textarea id="words" spellcheck="false">TOMTE
+NISSE
+SLÄDE
+MÖSSA
+KARTA
+KOMPASS
+STÖVLAR
+JUL</textarea>
+        <label for="cols">Columns</label>
+        <input id="cols" type="number" min="4" max="30" value="10" />
+        <label for="rows">Rows</label>
+        <input id="rows" type="number" min="4" max="30" value="10" />
+        <label class="check"><input id="diagonal" type="checkbox" /> Diagonal words</label>
+        <label class="check"><input id="backwards" type="checkbox" /> Backwards words</label>
+        <button id="make" type="button">New puzzle</button>
+        <button id="print" type="button">Print</button>
+        <p id="note"></p>
+      </div>
+      <div>
+        <table id="grid"></table>
+        <ul id="list"></ul>
+      </div>
+    </main>
+    <script src="lib/wordsearch.min.js"></script>
+    <script>
+      // A small page around the word-search library (see lib/UPSTREAM.md).
+      const $ = (id) => document.getElementById(id);
+      const make = () => {
+        const dictionary = $("words").value.split("\n").map((w) => w.trim()).filter(Boolean);
+        const disabledDirections = [];
+        if (!$("diagonal").checked) disabledDirections.push("NE", "NW", "SE", "SW");
+        if (!$("backwards").checked) disabledDirections.push("N", "W", "NW", "SW", "NE");
+        const ws = new WordSearch({
+          cols: +$("cols").value || 10,
+          rows: +$("rows").value || 10,
+          dictionary,
+          disabledDirections: [...new Set(disabledDirections)],
+          maxWords: dictionary.length,
+          backwardsProbability: $("backwards").checked ? 0.3 : 0,
+          diacritics: true, // keep å, ä and ö as they are
+        });
+        $("grid").innerHTML = ws.grid.map((row) => "<tr>" + row.map((c) => `<td>${c}</td>`).join("") + "</tr>").join("");
+        $("list").innerHTML = ws.words.map((w) => `<li>${w.clean}</li>`).join("");
+        const left = dictionary.length - ws.words.length;
+        $("note").textContent = left > 0 ? `${left} word${left > 1 ? "s" : ""} did not fit. Try a bigger grid.` : "";
+      };
+      $("make").onclick = make;
+      $("print").onclick = () => window.print();
+      make();
+    </script>
+  </body>
+</html>
