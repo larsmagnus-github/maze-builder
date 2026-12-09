@@ -9,6 +9,6 @@ The example drawing of a dog was replaced by Christmas drawings (pictures/), whi
 drawn for this project, with buttons to pick one, and the sheet got a Christmas frame.
 The three show/hide buttons were replaced by one choice, dots only or with lines; the
 outline itself is never shown, and the lines are never printed.
-The Christmas drawings place their dots by hand (a path with the class "dots" gets one
-dot per corner, in its own color, numbered from 1); pictures/make.py draws them.
-The dots-only / with-lines choice became a single Show lines checkbox.
+Each Christmas drawing is a single line (the path with the class "route"; pictures/make.py
+draws them). The page puts a dot on every corner of the line and spreads the rest evenly, as
+many as the Number of points slider says. The show/hide buttons became one Show lines checkbox.

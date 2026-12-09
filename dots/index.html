@@ -50,7 +50,7 @@
             <div class="xmas-snow">
               <div id="container">
 <svg xmlns="http://www.w3.org/2000/svg" width="500px" height="500px" viewBox="0 0 500 500">
-  <path class="dots" data-color="#111111" fill="none" stroke="#111111" stroke-width="3" stroke-linejoin="round" d="M90 400 L120 370 L130 370 L138 323 L152 279 L171 239 L195 202 L225 168 L260 137 L300 110 L335 80 L380 90 L402 122 L390 160 L360 175 L330 160 L341 200 L351 242 L359 284 L365 326 L370 370 L380 370 L410 400 L380 430 L293 430 L207 430 L120 430 Z"/>
+  <path class="route" fill="none" stroke="#F8B747" stroke-width="3" stroke-linejoin="round" d="M90 400 Q90 370 120 370 L130 370 Q150 200 300 110 Q330 60 380 90 Q420 120 390 160 Q360 190 330 160 Q360 260 370 370 L380 370 Q410 370 410 400 Q410 430 380 430 L120 430 Q90 430 90 400 Z"/>
   <g fill="none" stroke="#c9d3cf" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><line x1="130" y1="370" x2="370" y2="370"/><circle cx="362" cy="124" r="34"/></g>
 </svg>
               </div>
@@ -111,8 +111,9 @@
           <div class="panel">
             <h3>Dots</h3>
             <p class="note" id="fixed-note" style="margin-bottom: 8px">
-              The Christmas pictures have their dots in fixed places. The
-              number of points is for pictures of your own.
+              A Christmas picture is one line with a dot on every corner and
+              the rest spread evenly. The angle filter is for pictures of your
+              own.
             </p>
             <div class="ctl">
               <label for="numSamples">Number of points</label
@@ -433,19 +434,66 @@
       OMG.setupPage("dots");
       xmasFrame("../");
 
-      // The Christmas pictures have their dots placed by hand: every corner
-      // of a path with the class "dots" is one dot. Other pictures (uploads)
-      // get their dots from the generator's sampling, as before.
-      const isExact = (path) => path.classList.contains("dots");
+      // A Christmas picture is one line, the path with the class "route".
+      // Its dots are every corner of the line plus dots spaced evenly between
+      // the corners, as many as the Number of points slider says. Other
+      // pictures (uploads) get their dots from the generator's sampling.
+      const isRoute = (path) => path.classList.contains("route");
+      const routeDots = (d, n) => {
+        const tok = d.match(/[MLCQZ]|-?\d+(?:\.\d+)?/g) || [];
+        const segs = []; // each one a polyline from its start to its end
+        let i = 0, cmd = "", cur = null, start = null, closed = false;
+        const pt = () => [parseFloat(tok[i++]), parseFloat(tok[i++])];
+        const curve = (f) => { const a = [cur]; for (let k = 1; k <= 30; k++) a.push(f(k / 30)); segs.push(a); cur = a[30]; };
+        while (i < tok.length) {
+          if (/[MLCQZ]/.test(tok[i])) cmd = tok[i++];
+          if (cmd === "M") { cur = start = pt(); cmd = "L"; }
+          else if (cmd === "L") { const p = pt(); segs.push([cur, p]); cur = p; }
+          else if (cmd === "Q") { const a = cur, c = pt(), p = pt(); curve((u) => [0, 1].map((k) => (1 - u) ** 2 * a[k] + 2 * (1 - u) * u * c[k] + u * u * p[k])); }
+          else if (cmd === "C") { const a = cur, c1 = pt(), c2 = pt(), p = pt(); curve((u) => [0, 1].map((k) => (1 - u) ** 3 * a[k] + 3 * (1 - u) ** 2 * u * c1[k] + 3 * (1 - u) * u * u * c2[k] + u ** 3 * p[k])); }
+          else if (cmd === "Z") { closed = true; if (Math.hypot(cur[0] - start[0], cur[1] - start[1]) > 1) segs.push([cur, start]); cmd = ""; }
+          else i++;
+        }
+        // the whole line as one polyline, with the length walked so far at each point
+        const line = [], at = [0], ends = []; // ends: the length at the end of each segment
+        segs.forEach((seg) => {
+          seg.forEach((p, k) => {
+            if (k === 0 && line.length) return;
+            if (line.length) at.push(at[at.length - 1] + Math.hypot(p[0] - line[line.length - 1][0], p[1] - line[line.length - 1][1]));
+            line.push(p);
+          });
+          ends.push(at[at.length - 1]);
+        });
+        const total = at[at.length - 1];
+        // a corner is where two segments meet at an angle
+        const dir = (a, b) => Math.atan2(b[1] - a[1], b[0] - a[0]);
+        const turn = (s1, s2) => { const t = Math.abs(dir(s1[s1.length - 2], s1[s1.length - 1]) - dir(s2[0], s2[1])); return Math.min(t, 2 * Math.PI - t) * 180 / Math.PI; };
+        const stops = [0]; // lengths of the dots that are always there: the start and the corners
+        for (let k = 0; k + 1 < segs.length; k++) if (turn(segs[k], segs[k + 1]) > 25) stops.push(ends[k]);
+        stops.push(total); // the end of the line (the start again when it is closed)
+        // share the remaining dots between the stretches, by their length
+        const fixed = stops.length - (closed ? 1 : 0), spare = Math.max(0, n - fixed);
+        const parts = stops.slice(1).map((e, k) => e - stops[k]);
+        const want = parts.map((len) => (spare * len) / total), extra = want.map(Math.floor);
+        let left = spare - extra.reduce((a, b) => a + b, 0);
+        want.map((w, k) => [w - extra[k], k]).sort((a, b) => b[0] - a[0]).slice(0, left).forEach(([, k]) => extra[k]++);
+        const lens = [];
+        parts.forEach((len, k) => { for (let j = 0; j <= extra[k]; j++) lens.push(stops[k] + (len * j) / (extra[k] + 1)); });
+        if (!closed) lens.push(total);
+        let j = 0;
+        return lens.map((L) => {
+          while (j < at.length - 2 && at[j + 1] < L) j++;
+          const u = at[j + 1] > at[j] ? (L - at[j]) / (at[j + 1] - at[j]) : 0;
+          return [line[j][0] + (line[j + 1][0] - line[j][0]) * u, line[j][1] + (line[j + 1][1] - line[j][1]) * u];
+        });
+      };
       const sampledPoints = pointsFromPath;
       pointsFromPath = function (paths, samples) {
-        const sampled = paths.some((p) => !isExact(p)) ? sampledPoints(paths.filter((p) => !isExact(p)), samples) : [];
+        const sampled = paths.some((p) => !isRoute(p)) ? sampledPoints(paths.filter((p) => !isRoute(p)), samples) : [];
         return paths.map((path) => {
-          if (!isExact(path)) return sampled.shift();
-          const d = path.getAttribute("d");
-          const pts = (d.match(/-?\d+(?:\.\d+)?\s+-?\d+(?:\.\d+)?/g) || []).map((xy) => xy.split(/\s+/).map(Number));
-          // the generator leaves the last point out, so one is added for it to drop
-          return [...pts, /z\s*$/i.test(d) ? pts[0] : pts[pts.length - 1]];
+          if (!isRoute(path)) return sampled.shift();
+          const pts = routeDots(path.getAttribute("d"), samples);
+          return [...pts, pts[0]]; // the generator leaves the last point out, so one is added for it to drop
         });
       };
 
@@ -480,38 +528,22 @@
       };
       const setLines = (on) => { linesOn = on; drawLines(); };
 
-      // In a Christmas picture every part (the body, a bow, a ribbon) is its
-      // own run of dots, in its own color and numbered from 1.
-      const colorDots = () => {
-        if (!selectedPaths.some(isExact)) return;
-        const svg = document.getElementById("container").getElementsByTagName("svg")[0];
-        const circles = svg.querySelectorAll("circle.temp"), labels = svg.querySelectorAll("text.temp");
-        let n = 0;
-        pointsFromPath(selectedPaths, 0).forEach((points, k) => {
-          const color = selectedPaths[k].dataset.color || "black";
-          for (let i = 0; i < points.length - 1; i++, n++) {
-            circles[n].setAttribute("fill", color);
-            labels[n].setAttribute("fill", color);
-            labels[n].textContent = i + 1;
-          }
-        });
-      };
       const drawDots = draw;
-      draw = function () { drawDots(); colorDots(); drawLines(); };
+      draw = function () { drawDots(); drawLines(); };
 
       // The Christmas pictures: each button loads a drawing from pictures/.
       const PICTURES = [
-        { id: "hat", label: "Hat" },
-        { id: "tree", label: "Tree" },
-        { id: "star", label: "Star" },
-        { id: "bell", label: "Bell" },
-        { id: "gingerbread", label: "Gingerbread" },
-        { id: "gift", label: "Gift" },
+        { id: "hat", label: "Hat", points: 30 },
+        { id: "tree", label: "Tree", points: 50 },
+        { id: "star", label: "Star", points: 10 },
+        { id: "bell", label: "Bell", points: 30 },
+        { id: "gingerbread", label: "Gingerbread", points: 55 },
+        { id: "gift", label: "Gift", points: 55 },
       ];
       const chipsBox = document.getElementById("picture-chips");
-      // the sliders that place the dots only apply to uploaded pictures
+      // the angle filter and the choice of path only apply to uploaded pictures
       const sampling = (on) => {
-        for (const id of ["numSamples", "pointAlpha", "pathNumber"]) document.getElementById(id).disabled = !on;
+        for (const id of ["pointAlpha", "pathNumber"]) document.getElementById(id).disabled = !on;
         document.getElementById("fixed-note").hidden = on;
       };
       const pressed = (id) => chipsBox.querySelectorAll("button").forEach((b, i) => {
@@ -523,9 +555,9 @@
         document.getElementById("container").innerHTML = svgText;
         removeOptions(pathSelector);
         paths = Array.from(document.getElementById("container").getElementsByTagName("path"));
-        selectedPaths = paths.filter(isExact);
+        selectedPaths = [paths.find(isRoute)];
         addPathOptions();
-        pathSelector.value = "ALL";
+        document.getElementById("numSamples").value = pic.points;
         sampling(false);
         draw();
         pressed(pic.id);
